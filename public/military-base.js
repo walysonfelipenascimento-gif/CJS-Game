@@ -58,25 +58,25 @@ export function createMilitaryBase(scene){
   }
   const brickMap=new THREE.CanvasTexture(brickTextureCanvas);
   const brickWall=new THREE.MeshStandardMaterial({map:brickMap,roughness:1});
-  box(24,8,13,brickWall,-43,4.12,-14,true);
-  box(23,.35,14,frame,-43,8.25,-14,false);
-  box(16,5.5,11,brickWall,-43,10.95,-14,true);
+  box(24,8,13,brickWall,-25,4.12,-28,true);
+  box(23,.35,14,frame,-25,8.25,-28,false);
+  box(16,5.5,11,brickWall,-25,10.95,-28,true);
   // Four-sided hipped roof with a visible ridge silhouette, like the reference building.
   const towerRoof=new THREE.Mesh(new THREE.ConeGeometry(10.2,3.4,4),roof);
   towerRoof.rotation.y=Math.PI/4;towerRoof.position.set(-43,15.35,-14);towerRoof.castShadow=true;towerRoof.receiveShadow=true;group.add(towerRoof);
   // Tower windows and a central emblem.
-  for(const x of [-47,-43,-39]){
+  for(const x of [-29,-25,-21]){
     box(1.45,2.35,.14,glass,x,11.0,-8.38,false);
     box(1.65,.12,.22,frame,x,9.78,-8.3,false);
   }
-  box(2.2,1.25,.18,gold,-43,13.15,-8.28,false);
-  for(const x of [-51,-47,-39,-35]){
+  box(2.2,1.25,.18,gold,-25,13.15,-22.28,false);
+  for(const x of [-33,-29,-21,-17]){
     box(2.25,2.1,.16,frame,x,4.5,-7.38,false);
     box(1.92,1.76,.12,glass,x,4.5,-7.27,false);
     box(2.35,.12,.2,frame,x,3.38,-7.24,false);
   }
-  box(3.2,3.2,.18,frame,-43,1.85,-7.32,false);
-  box(2.82,2.82,.12,glass,-43,1.85,-7.19,false);
+  box(3.2,3.2,.18,frame,-25,1.85,-21.32,false);
+  box(2.82,2.82,.12,glass,-25,1.85,-21.19,false);
   // Two brick guardhouses in front of the main building, with hipped roofs.
   function guardhouse(x,z){
     box(5.2,3.5,4.8,brickWall,x,1.85,z,true);
