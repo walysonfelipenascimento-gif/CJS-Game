@@ -35,6 +35,19 @@ export function createMilitaryBase(scene){
   // Large vertical E.B. identification panel centered above the road.
   box(10,2.2,.35,green,-43,8.05,.86,false);
   box(9.35,1.72,.12,gold,-43,8.05,1.08,false);
+  // Overhead lane labels make the three access types immediately readable.
+  function laneSign(label,x,width){
+    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#203b2d';ctx.fillRect(0,0,512,128);
+    ctx.strokeStyle='#c8aa69';ctx.lineWidth=8;ctx.strokeRect(5,5,502,118);
+    ctx.fillStyle='#f0e5c7';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,256,64,470);
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+    const panel=new THREE.Mesh(new THREE.PlaneGeometry(width,1.8),new THREE.MeshStandardMaterial({map:texture,roughness:.8}));
+    panel.position.set(x,4.5,-3.35);panel.castShadow=true;group.add(panel);
+  }
+  laneSign('DUPLA FILA CIVIL',-60,15);
+  laneSign('ACESSO MILITAR',-38,11);
+  laneSign('VEÍCULOS MILITARES',-18,13);
   // Guard kiosks set beside the pedestrian lanes; intentionally stylized game props.
   function kiosk(x,z){
     box(4,3.1,4,concrete,x,1.65,z,true);
