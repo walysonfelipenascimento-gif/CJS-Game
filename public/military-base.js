@@ -15,24 +15,24 @@ export function createMilitaryBase(scene){
   slab(78,112,grass,-43,-35,-.08);
   slab(70,100,asphalt,-43,-35,.015);
   // Broad approach apron and three visibly separated access lanes.
-  slab(78,20,concrete,-43,7,.03);
-  slab(78,7,asphalt,-43,2,.14);
-  for(const x of [-67,-61,-49,-43,-31,-25,-13,-7])box(.18,.025,18,white,x,.25,1,false);
+  slab(64,20,concrete,-43,7,.03);
+  slab(60,7,asphalt,-43,2,.14);
+  for(const x of [-69,-63,-57,-51,-35,-29,-23,-17])box(.18,.025,18,white,x,.25,1,false);
   // Double civilian queue lanes, military pedestrian lane and military vehicle lane.
-  for(const x of [-70,-64,-58,-52]){box(.12,.025,11,gold,x,.27,5,false);box(1.1,.035,1.1,white,x,.28,9,false);}
-  for(const x of [-44,-38]){box(.12,.025,10,gold,x,.27,5,false);}
-  for(const x of [-20,-14]){box(.14,.025,13,gold,x,.27,4,false);}
+  for(const x of [-65,-59,-53,-47]){box(.12,.025,11,gold,x,.27,5,false);box(1.1,.035,1.1,white,x,.28,9,false);}
+  for(const x of [-41,-35]){box(.12,.025,10,gold,x,.27,5,false);}
+  for(const x of [-29,-23]){box(.14,.025,13,gold,x,.27,4,false);}
   // Monumental E.B. entrance inspired by a real air-base checkpoint.
   // Two structural piers support one continuous dark fascia with a large readable name.
-  for(const x of [-80,-6]){
+  for(const x of [-72,-14]){
     box(3.5,9.2,3.8,deep,x,4.6,-1,true);
     box(3.85,.38,4.15,gold,x,9.15,-1,false);
     box(2.75,6.2,.2,green,x,4.65,1.02,false);
     box(1.75,1.35,.24,gold,x,6.7,1.16,false);
   }
-  box(77,1.9,3.6,deep,-43,9.45,-1,false);
-  box(77.5,.22,3.75,gold,-43,10.52,-1,false);
-  box(77.5,.2,3.75,dark,-43,8.42,-1,false);
+  box(61,1.9,3.6,deep,-43,9.45,-1,false);
+  box(61.5,.22,3.75,gold,-43,10.52,-1,false);
+  box(61.5,.2,3.75,dark,-43,8.42,-1,false);
   // Textured fascia: large uppercase lettering across the full gate.
   function signTexture(title,subtitle,width=2048,height=256){
     const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
@@ -45,42 +45,48 @@ export function createMilitaryBase(scene){
     if(subtitle){ctx.font='36px Arial';ctx.fillStyle='#d5c79e';ctx.fillText(subtitle,width/2,height*.79,width-150);}
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
   }
-  const fascia=new THREE.Mesh(new THREE.PlaneGeometry(72,1.55),new THREE.MeshStandardMaterial({map:signTexture('EXÉRCITO BRASILEIRO',''),roughness:.72}));
+  const fascia=new THREE.Mesh(new THREE.PlaneGeometry(57,1.55),new THREE.MeshStandardMaterial({map:signTexture('EXÉRCITO BRASILEIRO',''),roughness:.72}));
   fascia.position.set(-43,9.48,.86);group.add(fascia);
   // Command / reception building rises behind the gate, with a taller central tower.
   const brick=mat(0x8b765c),brickDark=mat(0x655744),roof=mat(0x303b3c),frame=mat(0xb9b5a8);
-  box(22,8,13,brick,-43,4.12,-14,true);
+  const brickTextureCanvas=document.createElement('canvas');brickTextureCanvas.width=512;brickTextureCanvas.height=512;
+  const bctx=brickTextureCanvas.getContext('2d');bctx.fillStyle='#88745b';bctx.fillRect(0,0,512,512);
+  for(let row=0;row<24;row++)for(let col=0;col<12;col++){
+    const bx=col*44+(row%2)*-22+2,by=row*21+2;
+    bctx.fillStyle=(row+col)%2?'#a18a6c':'#79644d';bctx.fillRect(bx,by,40,17);
+    bctx.strokeStyle='#594a3a';bctx.lineWidth=2;bctx.strokeRect(bx,by,40,17);
+  }
+  const brickMap=new THREE.CanvasTexture(brickTextureCanvas);
+  const brickWall=new THREE.MeshStandardMaterial({map:brickMap,roughness:1});
+  box(24,8,13,brickWall,-43,4.12,-14,true);
   box(23,.35,14,frame,-43,8.25,-14,false);
-  box(15,5.5,11,brick,-43,10.95,-14,true);
-  // Pitched tower roof made from two sloped roof planes.
-  const roofGeo=new THREE.BoxGeometry(8.6,.28,12.8);
-  const roofLeft=new THREE.Mesh(roofGeo,roof);roofLeft.position.set(-45.15,14.0,-14);roofLeft.rotation.z=-.34;roofLeft.castShadow=true;group.add(roofLeft);
-  const roofRight=new THREE.Mesh(roofGeo,roof);roofRight.position.set(-40.85,14.0,-14);roofRight.rotation.z=.34;roofRight.castShadow=true;group.add(roofRight);
+  box(16,5.5,11,brickWall,-43,10.95,-14,true);
+  // Four-sided hipped roof with a visible ridge silhouette, like the reference building.
+  const towerRoof=new THREE.Mesh(new THREE.ConeGeometry(10.2,3.4,4),roof);
+  towerRoof.rotation.y=Math.PI/4;towerRoof.position.set(-43,15.35,-14);towerRoof.castShadow=true;towerRoof.receiveShadow=true;group.add(towerRoof);
   // Tower windows and a central emblem.
   for(const x of [-47,-43,-39]){
     box(1.45,2.35,.14,glass,x,11.0,-8.38,false);
     box(1.65,.12,.22,frame,x,9.78,-8.3,false);
   }
   box(2.2,1.25,.18,gold,-43,13.15,-8.28,false);
-  // Two brick guardhouses in front of the main building, with hipped roofs.
-  const brickTextureCanvas=document.createElement('canvas');brickTextureCanvas.width=256;brickTextureCanvas.height=256;
-  const bctx=brickTextureCanvas.getContext('2d');bctx.fillStyle='#88745b';bctx.fillRect(0,0,256,256);
-  for(let row=0;row<12;row++)for(let col=0;col<6;col++){
-    bctx.fillStyle=(row+col)%2?'#9b8468':'#756149';bctx.fillRect(col*44+(row%2)*-22+2,row*21+2,40,17);
-    bctx.strokeStyle='#594a3a';bctx.lineWidth=2;bctx.strokeRect(col*44+(row%2)*-22+2,row*21+2,40,17);
+  for(const x of [-51,-47,-39,-35]){
+    box(2.25,2.1,.16,frame,x,4.5,-7.38,false);
+    box(1.92,1.76,.12,glass,x,4.5,-7.27,false);
+    box(2.35,.12,.2,frame,x,3.38,-7.24,false);
   }
-  const brickMap=new THREE.CanvasTexture(brickTextureCanvas);
-  const brickWall=new THREE.MeshStandardMaterial({map:brickMap,roughness:1});
+  box(3.2,3.2,.18,frame,-43,1.85,-7.32,false);
+  box(2.82,2.82,.12,glass,-43,1.85,-7.19,false);
+  // Two brick guardhouses in front of the main building, with hipped roofs.
   function guardhouse(x,z){
     box(5.2,3.5,4.8,brickWall,x,1.85,z,true);
     box(5.45,.22,5.05,deep,x,3.62,z,false);
-    // Four sloping roof panels create a small tiled hip roof.
-    const roofPanel=(px,pz,ry)=>{const r=new THREE.Mesh(new THREE.BoxGeometry(3.1,.22,5.6),roof);r.position.set(px,4.12,pz);r.rotation.z=ry;r.castShadow=true;group.add(r);};
-    roofPanel(x-1.05,z,-.48);roofPanel(x+1.05,z,.48);
-    const end1=new THREE.Mesh(new THREE.BoxGeometry(5.4,.22,2.9),roof);end1.position.set(x,4.12,z-1.15);end1.rotation.x=-.48;group.add(end1);
-    const end2=new THREE.Mesh(new THREE.BoxGeometry(5.4,.22,2.9),roof);end2.position.set(x,4.12,z+1.15);end2.rotation.x=.48;group.add(end2);
-    box(2.35,1.45,.16,glass,x,2.35,z+2.46,false);
-    box(2.6,.16,.24,frame,x,1.58,z+2.55,false);
+    // Compact four-sided hipped roof with dark metal finish.
+    const boothRoof=new THREE.Mesh(new THREE.ConeGeometry(4.05,1.45,4),roof);
+    boothRoof.rotation.y=Math.PI/4;boothRoof.position.set(x,4.18,z);boothRoof.castShadow=true;boothRoof.receiveShadow=true;group.add(boothRoof);
+    box(2.65,1.7,.18,frame,x,2.35,z+2.46,false);
+    box(2.35,1.4,.12,glass,x,2.38,z+2.57,false);
+    box(2.85,.16,.28,frame,x,1.55,z+2.62,false);
     box(.16,1.7,.2,frame,x-1.28,2.35,z+2.56,false);
     box(.16,1.7,.2,frame,x+1.28,2.35,z+2.56,false);
     box(1.15,2.2,.16,deep,x-1.85,1.25,z+2.5,false);
@@ -93,9 +99,9 @@ export function createMilitaryBase(scene){
     const geometry=new THREE.ExtrudeGeometry(shape,{depth:.8,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.06,bevelThickness:.06});
     const barrier=new THREE.Mesh(geometry,barrierMat);barrier.position.set(x,.18,z-.4);barrier.castShadow=true;barrier.receiveShadow=true;group.add(barrier);
   }
-  roadBarrier(-72,10);roadBarrier(-54,10);roadBarrier(-32,10);roadBarrier(-14,10);
-  for(let x=-78;x<=-8;x+=2.2)box(1.55,.035,.22,yellow,x,.27,12,false);
-  for(const x of [-73,-53,-33,-13])box(.18,.035,7,yellow,x,.27,6,false);
+  roadBarrier(-66,10);roadBarrier(-48,10);roadBarrier(-30,10);
+  for(let x=-72;x<=-14;x+=2.2)box(1.55,.035,.22,yellow,x,.27,12,false);
+  for(const x of [-65,-45,-25])box(.18,.035,7,yellow,x,.27,6,false);
   // A separate military vehicle lane stays broad and visually unobstructed.
   // Open arrival plaza immediately after the gate, kept clear for circulation.
   slab(68,24,concrete,-43,-23,.1);
