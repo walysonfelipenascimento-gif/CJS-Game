@@ -77,6 +77,15 @@ export function createMilitaryBase(scene){
   }
   box(3.2,3.2,.18,frame,-25,1.85,-21.32,false);
   box(2.82,2.82,.12,glass,-25,1.85,-21.19,false);
+  // Discreet institutional plaque on the command building's front façade.
+  const plaqueCanvas=document.createElement('canvas');plaqueCanvas.width=1024;plaqueCanvas.height=160;
+  const plaqueCtx=plaqueCanvas.getContext('2d');plaqueCtx.fillStyle='#263a30';plaqueCtx.fillRect(0,0,1024,160);
+  plaqueCtx.strokeStyle='#c8ad76';plaqueCtx.lineWidth=7;plaqueCtx.strokeRect(5,5,1014,150);
+  plaqueCtx.fillStyle='#f1ead9';plaqueCtx.font='bold 58px Georgia';plaqueCtx.textAlign='center';plaqueCtx.textBaseline='middle';
+  plaqueCtx.fillText('PORTARIA PRINCIPAL',512,82);
+  const plaqueTexture=new THREE.CanvasTexture(plaqueCanvas);plaqueTexture.colorSpace=THREE.SRGBColorSpace;
+  const plaque=new THREE.Mesh(new THREE.PlaneGeometry(9.5,1.35),new THREE.MeshStandardMaterial({map:plaqueTexture,roughness:.75}));
+  plaque.position.set(-25,7.05,-21.18);group.add(plaque);
   // Two brick guardhouses in front of the main building, with hipped roofs.
   function guardhouse(x,z){
     box(5.2,3.5,4.8,brickWall,x,1.85,z,true);
