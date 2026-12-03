@@ -127,6 +127,17 @@ export function createMilitaryBase(scene){
   const plaqueTexture=new THREE.CanvasTexture(plaqueCanvas);plaqueTexture.colorSpace=THREE.SRGBColorSpace;
   const plaque=new THREE.Mesh(new THREE.PlaneGeometry(9.5,1.35),new THREE.MeshStandardMaterial({map:plaqueTexture,roughness:.75}));
   plaque.position.set(-25,7.05,-21.18);group.add(plaque);
+  // Contemporary command-building frontage: glazed entrance canopy, metal fins and a stone plinth.
+  const canopy=new THREE.Mesh(new THREE.BoxGeometry(13,.22,4.2),dark);
+  canopy.position.set(-25,5.65,-19.25);canopy.castShadow=true;group.add(canopy);
+  for(const x of [-30.5,-19.5]){
+    const post=new THREE.Mesh(new THREE.BoxGeometry(.22,5.3,.22),frame);
+    post.position.set(x,2.85,-18.2);post.castShadow=true;group.add(post);
+  }
+  for(const x of [-34,-31,-19,-16]){
+    box(.18,4.8,.22,gold,x,4.1,-21.05,false);
+  }
+  box(12,.22,.35,frame,-25,.38,-21.15,false);
   // Two brick guardhouses in front of the main building, with hipped roofs.
   function guardhouse(x,z){
     box(5.2,3.5,4.8,brickWall,x,1.85,z,true);
@@ -140,6 +151,12 @@ export function createMilitaryBase(scene){
     box(.16,1.7,.2,frame,x-1.28,2.35,z+2.56,false);
     box(.16,1.7,.2,frame,x+1.28,2.35,z+2.56,false);
     box(1.15,2.2,.16,deep,x-1.85,1.25,z+2.5,false);
+    // Side glazing, masonry corner piers and a crisp roof fascia finish each booth.
+    box(1.55,1.45,.14,glass,x+2.62,2.35,z-.25,false);
+    box(.18,3.35,.22,frame,x-2.55,1.85,z+2.35,false);
+    box(.18,3.35,.22,frame,x+2.55,1.85,z+2.35,false);
+    box(5.65,.16,5.25,frame,x,3.78,z,false);
+    box(2.4,.14,.28,gold,x,4.1,z+2.5,false);
   }
   guardhouse(-66,3.4);guardhouse(-20,3.4);
   // A separate military vehicle lane stays broad and visually unobstructed.
