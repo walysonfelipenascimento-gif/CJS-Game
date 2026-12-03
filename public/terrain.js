@@ -219,15 +219,29 @@ const keys={};
 addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
-let yaw=0,pitch=-.08,dragging=false,lastX=0,lastY=0,lookMode=false;
+let yaw=0,pitch=-.08,lastX=0,lastY=0,cameraPointer=null,movePointer=null;
 const isTouch=matchMedia('(pointer:coarse)').matches;
-renderer.domElement.addEventListener('click',()=>{if(!isTouch&&welcome.style.display==='none')renderer.domElement.requestPointerLock?.();});
+const stick=document.querySelector('#move-stick'),stickKnob=document.querySelector('#move-stick-knob');
+const stickVector={x:0,y:0};let stickOrigin={x:0,y:0};
+const STICK_RADIUS=48;
+function updateStick(e){const dx=e.clientX-stickOrigin.x,dy=e.clientY-stickOrigin.y,len=Math.hypot(dx,dy),scale=len>STICK_RADIUS?STICK_RADIUS/len:1;const x=dx*scale,y=dy*scale;stickVector.x=x/STICK_RADIUS;stickVector.y=y/STICK_RADIUS;stickKnob.style.left=`calc(50% + ${x}px)`;stickKnob.style.top=`calc(50% + ${y}px)`;}
+function endPointer(e){if(e.pointerId===movePointer){movePointer=null;stickVector.x=0;stickVector.y=0;stick.style.display='none';}if(e.pointerId===cameraPointer)cameraPointer=null;}
+renderer.domElement.addEventListener('click',()=>{if(!isTouch&&welcome?.style.display==='none')renderer.domElement.requestPointerLock?.();});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.05,Math.min(1.05,pitch));}});
-renderer.domElement.addEventListener('pointerdown',e=>{if(!isTouch||lookMode){dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);}});
-renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch-=dy*.003;pitch=Math.max(-1.05,Math.min(1.05,pitch));});
-renderer.domElement.addEventListener('pointerup',()=>dragging=false);
-document.querySelector('#look-toggle').addEventListener('click',()=>{lookMode=!lookMode;document.querySelector('#look-toggle').textContent=lookMode?'OLHANDO':'OLHAR';});
-document.querySelectorAll('[data-move]').forEach(b=>{const k={forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD'}[b.dataset.move];b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture?.(e.pointerId);});['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));});
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!isTouch){return;}
+ if(e.clientX<innerWidth*.48&&movePointer===null){
+  movePointer=e.pointerId;stickOrigin={x:e.clientX,y:e.clientY};stick.style.left=`${e.clientX}px`;stick.style.top=`${e.clientY}px`;stick.style.display='block';updateStick(e);
+ }else if(e.clientX>=innerWidth*.48&&cameraPointer===null){cameraPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;}
+ renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(e.pointerId===movePointer){updateStick(e);return;}
+ if(e.pointerId===cameraPointer){const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch-=dy*.003;pitch=Math.max(-1.05,Math.min(1.05,pitch));}
+});
+renderer.domElement.addEventListener('pointerup',endPointer);
+renderer.domElement.addEventListener('pointercancel',endPointer);
+renderer.domElement.addEventListener('lostpointercapture',endPointer);
 const jumpButton=document.querySelector('#jump');
 function jump(){if(grounded){verticalVelocity=jumpSpeed;grounded=false;}}
 if(jumpButton)jumpButton.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
@@ -236,8 +250,8 @@ function applyQuality(){const ratio=quality?Math.min(devicePixelRatio,1.5):Math.
 document.querySelector('#quality').addEventListener('click',()=>{quality=!quality;applyQuality();});
 
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
- const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
- const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+ const forward=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stickVector.y));
+ const side=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stickVector.x));
  const moving=forward!==0||side!==0;
  if(keys.Space)jump();
  let inputX=(-Math.sin(yaw)*forward+Math.cos(yaw)*side);
