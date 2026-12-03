@@ -173,18 +173,20 @@ for(const z of [-76,-58,-40,-22,-4])for(const x of [14,66]){
  cityBox(.42,.28,.38,lampGlow,x+.96,4.48,z);
 }
 // A flared avenue joins the town's 8 m street to the full-width military checkpoint.
-function taperedRoadStrip(xNear,xFar,zCenter,widthNear,widthFar,material,y){
- const zN=zCenter-widthNear/2,zP=zCenter+widthNear/2,zF=zCenter-widthFar/2,zQ=zCenter+widthFar/2;
+function taperedRoadStrip(xNear,xFar,zNearCenter,zFarCenter,widthNear,widthFar,material,y){
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.Float32BufferAttribute([
-  xNear,y,zN, xNear,y,zP, xFar,y,zF, xFar,y,zQ
+  xNear,y,zNearCenter-widthNear/2, xNear,y,zNearCenter+widthNear/2,
+  xFar,y,zFarCenter-widthFar/2, xFar,y,zFarCenter+widthFar/2
  ],3));
  geometry.setIndex([0,2,1,1,2,3]);geometry.computeVertexNormals();
  const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;city.add(mesh);return mesh;
 }
-taperedRoadStrip(8.5,-13.5,-35,8,56,asphalt,.13);
-taperedRoadStrip(8.5,-13.5,-35,12.8,60.8,sidewalk,.12);
-taperedRoadStrip(8.5,-13.5,-35,8.35,56.35,curbMat,.16);
+taperedRoadStrip(8.5,-13.5,-35,-35,8,56,asphalt,.13);
+taperedRoadStrip(8.5,-13.5,-40.2,-64.2,2.4,2.4,sidewalk,.12);
+taperedRoadStrip(8.5,-13.5,-29.8,-5.8,2.4,2.4,sidewalk,.12);
+taperedRoadStrip(8.5,-13.5,-41.4,-65.4,.22,.22,curbMat,.17);
+taperedRoadStrip(8.5,-13.5,-28.6,-4.6,.22,.22,curbMat,.17);
 // A broken centre guide leads the eye from the town toward the gate.
 for(let i=0;i<6;i++){
  const x=5-i*3.1;
