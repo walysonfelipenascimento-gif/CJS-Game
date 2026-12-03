@@ -22,43 +22,81 @@ export function createMilitaryBase(scene){
   for(const x of [-70,-64,-58,-52]){box(.12,.025,11,gold,x,.27,5,false);box(1.1,.035,1.1,white,x,.28,9,false);}
   for(const x of [-44,-38]){box(.12,.025,10,gold,x,.27,5,false);}
   for(const x of [-20,-14]){box(.14,.025,13,gold,x,.27,4,false);}
-  // Monumental gate: two tall pillars supporting a raised overhead beam.
+  // Monumental E.B. entrance inspired by a real air-base checkpoint.
+  // Two structural piers support one continuous dark fascia with a large readable name.
   for(const x of [-80,-6]){
-    box(3.2,9,3.2,deep,x,4.5,-1,true);
-    box(3.55,.32,3.55,gold,x,8.95,-1,false);
-    box(2.5,5.8,.18,green,x,4.6,.72,false);
-    box(1.55,1.25,.22,gold,x,6.5,.86,false);
+    box(3.5,9.2,3.8,deep,x,4.6,-1,true);
+    box(3.85,.38,4.15,gold,x,9.15,-1,false);
+    box(2.75,6.2,.2,green,x,4.65,1.02,false);
+    box(1.75,1.35,.24,gold,x,6.7,1.16,false);
   }
-  box(77,1.8,3.2,deep,-43,9.3,-1,false);
-  box(77,.22,3.35,gold,-43,10.28,-1,false);
-  box(22,.42,.12,gold,-43,9.35,.72,false);
-  // Large vertical E.B. identification panel centered above the road.
-  box(10,2.2,.35,green,-43,8.05,.86,false);
-  box(9.35,1.72,.12,gold,-43,8.05,1.08,false);
-  // Overhead lane labels make the three access types immediately readable.
-  function laneSign(label,x,width){
-    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
-    const ctx=canvas.getContext('2d');ctx.fillStyle='#203b2d';ctx.fillRect(0,0,512,128);
-    ctx.strokeStyle='#c8aa69';ctx.lineWidth=8;ctx.strokeRect(5,5,502,118);
-    ctx.fillStyle='#f0e5c7';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,256,64,470);
-    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-    const panel=new THREE.Mesh(new THREE.PlaneGeometry(width,1.8),new THREE.MeshStandardMaterial({map:texture,roughness:.8}));
-    panel.position.set(x,4.5,-3.35);panel.castShadow=true;group.add(panel);
+  box(77,1.9,3.6,deep,-43,9.45,-1,false);
+  box(77.5,.22,3.75,gold,-43,10.52,-1,false);
+  box(77.5,.2,3.75,dark,-43,8.42,-1,false);
+  // Textured fascia: large uppercase lettering across the full gate.
+  function signTexture(title,subtitle,width=2048,height=256){
+    const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+    const ctx=canvas.getContext('2d');
+    const grad=ctx.createLinearGradient(0,0,0,height);grad.addColorStop(0,'#34443b');grad.addColorStop(1,'#17251e');
+    ctx.fillStyle=grad;ctx.fillRect(0,0,width,height);
+    ctx.strokeStyle='#c6ad76';ctx.lineWidth=9;ctx.strokeRect(8,8,width-16,height-16);
+    ctx.fillStyle='#f1ead9';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='bold 118px Georgia';ctx.fillText(title,width/2,subtitle?height*.43:height*.52,width-100);
+    if(subtitle){ctx.font='36px Arial';ctx.fillStyle='#d5c79e';ctx.fillText(subtitle,width/2,height*.79,width-150);}
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
   }
-  laneSign('DUPLA FILA CIVIL',-60,15);
-  laneSign('ACESSO MILITAR',-38,11);
-  laneSign('VEÍCULOS MILITARES',-18,13);
-  // Guard kiosks set beside the pedestrian lanes; intentionally stylized game props.
-  function kiosk(x,z){
-    box(4,3.1,4,concrete,x,1.65,z,true);
-    box(4.15,.22,4.15,deep,x,3.3,z,false);
-    box(2.7,1.15,.12,glass,x,2.25,z+2.06,false);
-    box(1.1,.12,.18,gold,x,1.55,z+2.15,false);
-    box(.3,2.2,.3,gold,x-1.55,1.1,z+2.1,false);
+  const fascia=new THREE.Mesh(new THREE.PlaneGeometry(72,1.55),new THREE.MeshStandardMaterial({map:signTexture('EXÉRCITO BRASILEIRO',''),roughness:.72}));
+  fascia.position.set(-43,9.48,.86);group.add(fascia);
+  // Command / reception building rises behind the gate, with a taller central tower.
+  const brick=mat(0x8b765c),brickDark=mat(0x655744),roof=mat(0x303b3c),frame=mat(0xb9b5a8);
+  box(22,8,13,brick,-43,4.12,-14,true);
+  box(23,.35,14,frame,-43,8.25,-14,false);
+  box(15,5.5,11,brick,-43,10.95,-14,true);
+  // Pitched tower roof made from two sloped roof planes.
+  const roofGeo=new THREE.BoxGeometry(8.6,.28,12.8);
+  const roofLeft=new THREE.Mesh(roofGeo,roof);roofLeft.position.set(-45.15,14.0,-14);roofLeft.rotation.z=-.34;roofLeft.castShadow=true;group.add(roofLeft);
+  const roofRight=new THREE.Mesh(roofGeo,roof);roofRight.position.set(-40.85,14.0,-14);roofRight.rotation.z=.34;roofRight.castShadow=true;group.add(roofRight);
+  // Tower windows and a central emblem.
+  for(const x of [-47,-43,-39]){
+    box(1.45,2.35,.14,glass,x,11.0,-8.38,false);
+    box(1.65,.12,.22,frame,x,9.78,-8.3,false);
   }
-  kiosk(-57,-5);kiosk(-29,-5);
-  // Simple lane dividers and decorative raised barriers.
-  for(const x of [-75,-69,-51,-45,-41,-35,-27,-21,-17,-11])box(.32,.7,.32,gold,x,.45,-5,true);
+  box(2.2,1.25,.18,gold,-43,13.15,-8.28,false);
+  // Two brick guardhouses in front of the main building, with hipped roofs.
+  const brickTextureCanvas=document.createElement('canvas');brickTextureCanvas.width=256;brickTextureCanvas.height=256;
+  const bctx=brickTextureCanvas.getContext('2d');bctx.fillStyle='#88745b';bctx.fillRect(0,0,256,256);
+  for(let row=0;row<12;row++)for(let col=0;col<6;col++){
+    bctx.fillStyle=(row+col)%2?'#9b8468':'#756149';bctx.fillRect(col*44+(row%2)*-22+2,row*21+2,40,17);
+    bctx.strokeStyle='#594a3a';bctx.lineWidth=2;bctx.strokeRect(col*44+(row%2)*-22+2,row*21+2,40,17);
+  }
+  const brickMap=new THREE.CanvasTexture(brickTextureCanvas);
+  const brickWall=new THREE.MeshStandardMaterial({map:brickMap,roughness:1});
+  function guardhouse(x,z){
+    box(5.2,3.5,4.8,brickWall,x,1.85,z,true);
+    box(5.45,.22,5.05,deep,x,3.62,z,false);
+    // Four sloping roof panels create a small tiled hip roof.
+    const roofPanel=(px,pz,ry)=>{const r=new THREE.Mesh(new THREE.BoxGeometry(3.1,.22,5.6),roof);r.position.set(px,4.12,pz);r.rotation.z=ry;r.castShadow=true;group.add(r);};
+    roofPanel(x-1.05,z,-.48);roofPanel(x+1.05,z,.48);
+    const end1=new THREE.Mesh(new THREE.BoxGeometry(5.4,.22,2.9),roof);end1.position.set(x,4.12,z-1.15);end1.rotation.x=-.48;group.add(end1);
+    const end2=new THREE.Mesh(new THREE.BoxGeometry(5.4,.22,2.9),roof);end2.position.set(x,4.12,z+1.15);end2.rotation.x=.48;group.add(end2);
+    box(2.35,1.45,.16,glass,x,2.35,z+2.46,false);
+    box(2.6,.16,.24,frame,x,1.58,z+2.55,false);
+    box(.16,1.7,.2,frame,x-1.28,2.35,z+2.56,false);
+    box(.16,1.7,.2,frame,x+1.28,2.35,z+2.56,false);
+    box(1.15,2.2,.16,deep,x-1.85,1.25,z+2.5,false);
+  }
+  guardhouse(-66,3.4);guardhouse(-20,3.4);
+  // Concrete vehicle barriers and painted yellow checkpoint markings.
+  const barrierMat=mat(0xd0d0c7),yellow=mat(0xe2bd38);
+  function roadBarrier(x,z){
+    const shape=new THREE.Shape();shape.moveTo(-1.8,0);shape.lineTo(1.8,0);shape.lineTo(1.35,1.05);shape.lineTo(-1.35,1.05);shape.closePath();
+    const geometry=new THREE.ExtrudeGeometry(shape,{depth:.8,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.06,bevelThickness:.06});
+    const barrier=new THREE.Mesh(geometry,barrierMat);barrier.position.set(x,.18,z-.4);barrier.castShadow=true;barrier.receiveShadow=true;group.add(barrier);
+  }
+  roadBarrier(-72,10);roadBarrier(-54,10);roadBarrier(-32,10);roadBarrier(-14,10);
+  for(let x=-78;x<=-8;x+=2.2)box(1.55,.035,.22,yellow,x,.27,12,false);
+  for(const x of [-73,-53,-33,-13])box(.18,.035,7,yellow,x,.27,6,false);
+  // A separate military vehicle lane stays broad and visually unobstructed.
   // Open arrival plaza immediately after the gate, kept clear for circulation.
   slab(68,24,concrete,-43,-23,.1);
   for(const x of [-73,-13]){box(.3,4,.3,gold,x,2,-35,false);box(1.5,.18,1.5,green,x,4.05,-35,false);}
