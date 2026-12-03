@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { createMilitaryBase } from './military-base.js';
 
 const root=document.querySelector('#game');
 const rotateButton=document.querySelector('#rotate-button');
@@ -44,7 +45,7 @@ const bladeGeo=new THREE.ConeGeometry(.075,.62,3);bladeGeo.translate(0,.31,0);
 const grassMat=new THREE.MeshStandardMaterial({color:0x789343,roughness:1,side:THREE.DoubleSide});
 const grass=new THREE.InstancedMesh(bladeGeo,grassMat,9500);grass.receiveShadow=true;
 const dummy=new THREE.Object3D();let seed=7341;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-for(let i=0;i<9500;i++){const x=(rand()-.5)*175,z=(rand()-.5)*175;if(x>4&&x<76&&z>-76&&z<6)continue;const s=.45+rand()*.9;dummy.position.set(x,heightAt(x,z)+.02,z);dummy.rotation.set((rand()-.5)*.12,rand()*Math.PI*2,(rand()-.5)*.12);dummy.scale.set(s,s,s);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}scene.add(grass);
+for(let i=0;i<9500;i++){const x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-83&&x<-2&&z>-97&&z<24))continue;const s=.45+rand()*.9;dummy.position.set(x,heightAt(x,z)+.02,z);dummy.rotation.set((rand()-.5)*.12,rand()*Math.PI*2,(rand()-.5)*.12);dummy.scale.set(s,s,s);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}scene.add(grass);
 
 // Tropical trees: layered trunks, crowns and fern-like canopy silhouettes.
 const trunkGeo=new THREE.CylinderGeometry(.22,.48,7,7);
@@ -54,7 +55,7 @@ const leafMats=[0x24442b,0x315735,0x3d6137,0x1b3828].map(c=>new THREE.MeshStanda
 const trees=new THREE.Group();scene.add(trees);
 const treeObstacles=[];
 for(let i=0;i<145;i++){
- let x=(rand()-.5)*175,z=(rand()-.5)*175;if(x>4&&x<76&&z>-76&&z<6)continue;if(Math.hypot(x,z)<13){x+=x<0?-18:18;z+=z<0?-15:15;}
+ let x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-83&&x<-2&&z>-97&&z<24))continue;if(Math.hypot(x,z)<13){x+=x<0?-18:18;z+=z<0?-15:15;}
  const y=heightAt(x,z),h=5+rand()*8;
  treeObstacles.push({x,z,radius:1.05});
  const trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.set(x,y+h/2,z);trunk.scale.set(.65+rand()*.7,h/7,.65+rand()*.7);trunk.castShadow=true;trees.add(trunk);
@@ -176,6 +177,9 @@ for(const z of [-18,-52]){
  cityBox(1.15,.72,.12,signMat,5,2.25,z);
  flatBox(3,.035,7,whiteLine,16,.12,z,false);
 }
+// Separate military installation west of town, with a monumental gate and open forecourt.
+const militaryBase=createMilitaryBase(scene);
+
 // Third-person player character: a simple, readable field-uniform model.
 const player=new THREE.Group();scene.add(player);
 const uniform=new THREE.MeshStandardMaterial({color:0x46583b,roughness:.95});
@@ -202,7 +206,7 @@ part(leftLeg,new THREE.BoxGeometry(.25,.15,.39),bootMat,0,-.72,-.08);
 const rightLeg=new THREE.Group();rightLeg.position.set(.21,1.02,0);player.add(rightLeg);
 part(rightLeg,new THREE.CylinderGeometry(.14,.12,.68,8),uniform,0,-.34,0);
 part(rightLeg,new THREE.BoxGeometry(.25,.15,.39),bootMat,0,-.72,-.08);
-player.position.set(0,heightAt(0,12),12);
+player.position.set(militaryBase.spawn.x,heightAt(militaryBase.spawn.x,militaryBase.spawn.z),militaryBase.spawn.z);
 let verticalVelocity=0;
 let grounded=true;
 const gravity=22;
@@ -275,7 +279,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  let nextX=THREE.MathUtils.clamp(player.position.x+horizontalVelocity.x*dt,-88,88);
  let nextZ=THREE.MathUtils.clamp(player.position.z+horizontalVelocity.y*dt,-88,88);
  for(const obstacle of treeObstacles){const dx=nextX-obstacle.x,dz=nextZ-obstacle.z,min=playerRadius+obstacle.radius,d=Math.hypot(dx,dz);if(d<min&&d>.0001){nextX=obstacle.x+dx/d*min;nextZ=obstacle.z+dz/d*min;}}
- for(const obstacle of buildingObstacles){
+ for(const obstacle of [...buildingObstacles,...militaryBase.obstacles]){
   const nearestX=THREE.MathUtils.clamp(nextX,obstacle.x-obstacle.halfW,obstacle.x+obstacle.halfW);
   const nearestZ=THREE.MathUtils.clamp(nextZ,obstacle.z-obstacle.halfD,obstacle.z+obstacle.halfD);
   const dx=nextX-nearestX,dz=nextZ-nearestZ,d=Math.hypot(dx,dz);
