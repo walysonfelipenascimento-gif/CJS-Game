@@ -145,5 +145,16 @@ export function createMilitaryBase(scene){
   }
   // Low perimeter markers define the compound without enclosing the central arrival space.
   for(let x=-77;x<=-9;x+=4){box(.28,.8,.28,deep,x,.4,-96,true);}
-  return {obstacles,spawn:{x:-43,z:17}};
+  // Rotate the complete installation so the gate faces the town's westbound avenue.
+  // Local +Z becomes world +X; the entrance sits at the end of the town street.
+  const centerX=-43,centerZ=-35;
+  group.rotation.y=Math.PI/2;
+  group.position.set(-8,0,-78);
+  const worldObstacles=obstacles.map(o=>({
+    x:centerX+(o.z-centerZ),
+    z:centerZ-(o.x-centerX),
+    halfW:o.halfD,
+    halfD:o.halfW
+  }));
+  return {obstacles:worldObstacles,spawn:{x:9,z:-35}};
 }
