@@ -29,7 +29,7 @@ export function createMilitaryBase(scene){
     box(2.5,5.8,.18,green,x,4.6,.72,false);
     box(1.55,1.25,.22,gold,x,6.5,.86,false);
   }
-  box(77,1.8,3.2,deep,-43,9.3,-1,true);
+  box(77,1.8,3.2,deep,-43,9.3,-1,false);
   box(77,.22,3.35,gold,-43,10.28,-1,false);
   box(22,.42,.12,gold,-43,9.35,.72,false);
   // Large vertical E.B. identification panel centered above the road.
@@ -47,7 +47,7 @@ export function createMilitaryBase(scene){
   // Simple lane dividers and decorative raised barriers.
   for(const x of [-75,-69,-51,-45,-41,-35,-27,-21,-17,-11])box(.32,.7,.32,gold,x,.45,-5,true);
   // Open arrival plaza immediately after the gate, kept clear for circulation.
-  slab(68,29,concrete,-43,-24,.1);
+  slab(68,24,concrete,-43,-23,.1);
   for(const x of [-73,-13]){box(.3,4,.3,gold,x,2,-35,false);box(1.5,.18,1.5,green,x,4.05,-35,false);}
   // Internal roads branch from the plaza to the buildings and training grounds.
   slab(8,70,asphalt,-43,-62,.2);
@@ -75,13 +75,13 @@ export function createMilitaryBase(scene){
   // Garage doors and a few stylized parked service vehicles (decorative only).
   for(const x of [-46,-39,-32])box(5,.12,.16,white,x,2.2,-82.85,false);
   // Parade / physical training ground with track markings and exercise stations.
-  slab(54,30,mat(0x777c70),-43,-35,.22);
-  for(let x=-68;x<=-18;x+=10)box(.12,.025,26,white,x,.32,-35,false);
-  for(let z of [-47,-23])box(52,.025,.12,white,-43,.32,z,false);
+  slab(54,26,mat(0x777c70),-43,-50,.22);
+  for(let x=-68;x<=-18;x+=10)box(.12,.025,24,white,x,.32,-50,false);
+  for(let z of [-62,-38])box(52,.025,.12,white,-43,.32,z,false);
   const obstacleMat=mat(0x4b5b45);
   for(const x of [-61,-49,-37,-25]){
-    box(1.2,1.2,1.2,obstacleMat,x,.9,-34,true);
-    box(3,.18,.18,gold,x,1.65,-34,false);
+    box(1.2,1.2,1.2,obstacleMat,x,.9,-50,true);
+    box(3,.18,.18,gold,x,1.65,-50,false);
   }
   // Parade flagpoles and campus lighting.
   for(const x of [-75,-11]){
