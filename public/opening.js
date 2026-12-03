@@ -62,10 +62,7 @@
       }
     });
     window.setTimeout(() => {
-      // Placeholder destination: connect this to the first playable scene
-      // when the actual game world is implemented.
-      intro.innerHTML = '<section class="launch-screen"><p>EXÉRCITO BRASILEIRO</p><h2>Bem-vindo à experiência</h2><span>O ambiente de jogo será conectado nesta próxima etapa.</span></section>';
-      intro.classList.remove("entering");
-    }, 1250);
+      window.location.href = new URL('./terreno.html', window.location.href).href;
+    }, 850);
   });
 })();
