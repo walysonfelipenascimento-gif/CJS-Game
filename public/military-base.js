@@ -1,223 +1,338 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-export function createMilitaryBase(scene){
-  const group=new THREE.Group();group.name='Complexo Militar E.B.';scene.add(group);
-  const obstacles=[];
-  const mat=(color,roughness=.9,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
-  const concrete=mat(0xb9b8aa),dark=mat(0x303b37),green=mat(0x526448),deep=mat(0x263b2d),white=mat(0xe5e1d2),glass=mat(0x243d43,.25,.2),gold=mat(0xc8aa69,.45,.35),asphalt=mat(0x343a3b),grass=mat(0x647b43);
-  function box(w,h,d,material,x,y,z,collide=false){
-    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
-    if(collide)obstacles.push({x,z,halfW:w/2+.5,halfD:d/2+.5});
+/**
+ * E.B. military campus — entrance and forecourt.
+ * Local +Z faces the town. The complete site is rotated once at the end
+ * so the boulevard meets the gate without a disconnected road pad.
+ */
+export function createMilitaryBase(scene) {
+  const site = new THREE.Group();
+  site.name = 'Complexo Militar E.B. — Portaria e Praça';
+  scene.add(site);
+
+  const obstacles = [];
+  const mats = {};
+  const material = (name, color, roughness = .86, metalness = 0) =>
+    mats[name] ||= new THREE.MeshStandardMaterial({ color, roughness, metalness });
+
+  const M = {
+    concrete: material('concrete', 0xc5c3b8),
+    concreteDark: material('concreteDark', 0x85877f),
+    asphalt: material('asphalt', 0x303638, .98),
+    brick: material('brick', 0x92785b),
+    brickLight: material('brickLight', 0xa58b6b),
+    mortar: material('mortar', 0x594b3b),
+    green: material('green', 0x263b30),
+    green2: material('green2', 0x405443),
+    metal: material('metal', 0x252d2b, .48, .55),
+    roof: material('roof', 0x303839, .72, .22),
+    gold: material('gold', 0xc6a76a, .42, .42),
+    glass: material('glass', 0x344c52, .2, .32),
+    glassLight: material('glassLight', 0x9aadb0, .24, .12),
+    white: material('white', 0xf1eee4),
+    yellow: material('yellow', 0xe8bd39),
+    black: material('black', 0x202827),
+    grass: material('grass', 0x627b48),
+    shrub: material('shrub', 0x3d5b39),
+    lamp: material('lamp', 0x303a36, .55, .45),
+    glow: new THREE.MeshStandardMaterial({ color: 0xffe3ad, emissive: 0xffc36c, emissiveIntensity: .7, roughness: .35 })
+  };
+
+  function addBox(w, h, d, mat, x, y, z, collide = false, name = '') {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    if (name) mesh.name = name;
+    site.add(mesh);
+    if (collide) obstacles.push({ x, z, halfW: w / 2 + .12, halfD: d / 2 + .12 });
     return mesh;
   }
-  function slab(w,d,material,x,z,y=.08){return box(w,.16,d,material,x,y,z,false);}
-  // One continuous concrete campus apron: no stacked terrain slabs or disconnected pads.
-  slab(82,116,concrete,-43,-40,-.10);
-  // A single broad asphalt avenue runs through the entry and into the open forecourt.
-  slab(60,24,asphalt,-43,1,.035);
-  // Beyond the checkpoint, the same concrete ground opens into a broad, uninterrupted forecourt.
-  const laneYellow=mat(0xf0c43d),laneWhite=mat(0xf4f0df),laneBlack=mat(0x202b29);
-  // Two civilian lanes: paired solid yellow edge lines and dashed white lane separators.
-  for(const x of [-65,-59,-53,-47]){
-    box(.13,.04,19,laneYellow,x-.18,.14,3,false);
-    box(.13,.04,19,laneYellow,x+.18,.14,3,false);
+  function addSlab(w, d, mat, x, z, top = .04, name = '') {
+    return addBox(w, .18, d, mat, x, top - .09, z, false, name);
   }
-  for(const x of [-56]){
-    for(let z=-5;z<=12;z+=5)box(.16,.04,2.8,laneWhite,x,.15,z,false);
+  function addLine(x1, z1, x2, z2, width, mat, y = .105) {
+    const dx = x2 - x1, dz = z2 - z1;
+    const length = Math.hypot(dx, dz);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, .035, length), mat);
+    mesh.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
+    mesh.rotation.y = Math.atan2(dx, dz);
+    mesh.receiveShadow = true;
+    site.add(mesh);
+    return mesh;
   }
-  // Military vehicle lane is wider and visually distinct from the civilian queue.
-  for(const x of [-35,-19])box(.18,.04,20,laneYellow,x,.26,3,false);
-  for(const x of [-43,-27])for(let z=-5;z<=11;z+=4)box(.14,.035,2.1,laneWhite,x,.16,z,false);
-  // Double transverse warning bands and a broad striped pedestrian crossing.
-  for(const z of [10.2,11.05])box(58,.045,.18,laneYellow,-43,.18,z,false);
-  for(let x=-69;x<=-17;x+=2.5)box(1.35,.045,3.2,laneWhite,x,.19,13.1,false);
-  // Monumental but slimmer modern portal frame: clear opening, structural steel and a crisp sign fascia.
-  for(const x of [-72,-14]){
-    box(1.75,8.1,2.45,concrete,x,4.05,-1,true);
-    box(1.95,.22,2.65,gold,x,8.18,-1,false);
-    box(1.05,5.4,.16,deep,x,4.1,.28,false);
-    box(.72,.72,.2,gold,x,6.7,.39,false);
-    box(1.9,.12,2.8,laneBlack,x,8.32,-1,false);
+  function addHipRoof(cx, baseY, cz, width, depth, rise, mat) {
+    const x0 = cx - width / 2, x1 = cx + width / 2;
+    const z0 = cz - depth / 2, z1 = cz + depth / 2;
+    const ridgeHalf = Math.max(.5, width * .24);
+    const ridgeZ = (z0 + z1) / 2;
+    const ridgeA = [cx - ridgeHalf, baseY + rise, ridgeZ];
+    const ridgeB = [cx + ridgeHalf, baseY + rise, ridgeZ];
+    const corners = [[x0,baseY,z0],[x1,baseY,z0],[x1,baseY,z1],[x0,baseY,z1]];
+    const verts = [
+      ...corners[0], ...corners[1], ...ridgeB, ...corners[0], ...ridgeB, ...ridgeA,
+      ...corners[1], ...corners[2], ...ridgeB,
+      ...corners[2], ...corners[3], ...ridgeA, ...corners[2], ...ridgeA, ...ridgeB,
+      ...corners[3], ...corners[0], ...ridgeA
+    ];
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.computeVertexNormals();
+    const roof = new THREE.Mesh(geo, mat);
+    roof.material = mat.clone();
+    roof.material.side = THREE.DoubleSide;
+    roof.castShadow = true;
+    roof.receiveShadow = true;
+    site.add(roof);
+    // A small ridge cap gives the roof a finished silhouette.
+    addBox(ridgeHalf * 2 + .35, .12, .22, M.metal, cx, baseY + rise + .035, ridgeZ, false);
+    return roof;
   }
-  box(59.5,1.65,2.8,deep,-43,9.12,-1,false);
-  box(60,.12,2.95,gold,-43,10.02,-1,false);
-  box(60,.12,2.95,laneBlack,-43,8.22,-1,false);
-  // Slim vertical light reveals make the gate piers legible at day and night.
-  for(const x of [-72,-14]){
-    box(.12,4.8,.08,gold,x,4.15,1.26,false);
-    box(.34,.16,.12,laneBlack,x,1.2,1.27,false);
-    box(.34,.16,.12,laneBlack,x,7.1,1.27,false);
-  }
-  function signTexture(title,subtitle,width=2048,height=256){
-    const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
-    const ctx=canvas.getContext('2d');
-    const grad=ctx.createLinearGradient(0,0,0,height);grad.addColorStop(0,'#35483b');grad.addColorStop(1,'#14241b');
-    ctx.fillStyle=grad;ctx.fillRect(0,0,width,height);
-    ctx.strokeStyle='#d3b875';ctx.lineWidth=8;ctx.strokeRect(8,8,width-16,height-16);
-    ctx.fillStyle='#f7f1e4';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.font='bold 112px Georgia';ctx.fillText(title,width/2,subtitle?height*.42:height*.52,width-120);
-    if(subtitle){ctx.font='34px Arial';ctx.fillStyle='#e0d1a9';ctx.fillText(subtitle,width/2,height*.79,width-150);}
-    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
-  }
-  const fascia=new THREE.Mesh(new THREE.PlaneGeometry(56,1.35),new THREE.MeshBasicMaterial({map:signTexture('EXÉRCITO BRASILEIRO','PORTARIA PRINCIPAL'),toneMapped:false}));
-  fascia.position.set(-43,9.12,.43);group.add(fascia);
-  // Raised striped boom gates make the portal read as a real controlled entrance, without blocking play.
-  const armCanvas=document.createElement('canvas');armCanvas.width=512;armCanvas.height=64;
-  const actx=armCanvas.getContext('2d');actx.fillStyle='#f3eee1';actx.fillRect(0,0,512,64);
-  for(let x=-64;x<576;x+=96){actx.fillStyle='#c93b32';actx.beginPath();actx.moveTo(x,0);actx.lineTo(x+42,0);actx.lineTo(x+106,64);actx.lineTo(x+64,64);actx.closePath();actx.fill();}
-  const armTexture=new THREE.CanvasTexture(armCanvas);armTexture.colorSpace=THREE.SRGBColorSpace;
-  const armMat=new THREE.MeshStandardMaterial({map:armTexture,roughness:.7});
-  function boomGate(x,z){
-    box(.34,1.65,.34,laneBlack,x,1.02,z,true);
-    box(.52,.2,.52,gold,x,1.9,z,false);
-    const arm=new THREE.Mesh(new THREE.BoxGeometry(5.2,.16,.16),armMat);
-    arm.position.set(x+2.2,3.25,z);arm.rotation.z=-.72;arm.castShadow=true;group.add(arm);
-    box(.22,.22,.22,laneBlack,x+4.25,1.95,z,false);
-  }
-  boomGate(-63,5.8);boomGate(-51,5.8);boomGate(-27,5.8);
-  // Pedestrian access is placed outside the vehicle carriageway on the eastern concrete edge.
-  for(const x of [-8,-4]){box(.18,1.25,.18,laneBlack,x,.68,5,false);box(1.8,.08,.12,gold,x-.9,1.28,5,false);}
-  // Modern lane signal heads mounted above the approach.
-  function laneSignal(x,z,state){
-    box(.16,2.7,.16,laneBlack,x,1.35,z,false);
-    box(.72,.9,.28,laneBlack,x,2.95,z,false);
-    const signal=mat(state==='open'?0x42b96b:0xc94a3e,.35,.15);
-    box(.24,.24,.12,signal,x,3.08,z+.17,false);
-  }
-  laneSignal(-59,1,'open');laneSignal(-47,1,'open');laneSignal(-27,1,'open');
-  // Concrete barriers remain at the edges, keeping the centre of each marked lane open.
-  const barrierMat=mat(0xc9c9c0);
-  function roadBarrier(x,z){
-    const shape=new THREE.Shape();shape.moveTo(-1.8,0);shape.lineTo(1.8,0);shape.lineTo(1.35,1.05);shape.lineTo(-1.35,1.05);shape.closePath();
-    const geometry=new THREE.ExtrudeGeometry(shape,{depth:.8,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.06,bevelThickness:.06});
-    const barrier=new THREE.Mesh(geometry,barrierMat);barrier.position.set(x,.12,z-.4);barrier.castShadow=true;barrier.receiveShadow=true;group.add(barrier);
-  }
-  roadBarrier(-72,16);roadBarrier(-14,16);
-  // Command / reception building rises behind the gate, with a taller central tower.
-  const brick=mat(0x8b765c),brickDark=mat(0x655744),roof=mat(0x303b3c),frame=mat(0xb9b5a8);
-  const brickTextureCanvas=document.createElement('canvas');brickTextureCanvas.width=512;brickTextureCanvas.height=512;
-  const bctx=brickTextureCanvas.getContext('2d');bctx.fillStyle='#88745b';bctx.fillRect(0,0,512,512);
-  for(let row=0;row<24;row++)for(let col=0;col<12;col++){
-    const bx=col*44+(row%2)*-22+2,by=row*21+2;
-    bctx.fillStyle=(row+col)%2?'#a18a6c':'#79644d';bctx.fillRect(bx,by,40,17);
-    bctx.strokeStyle='#594a3a';bctx.lineWidth=2;bctx.strokeRect(bx,by,40,17);
-  }
-  const brickMap=new THREE.CanvasTexture(brickTextureCanvas);
-  const brickWall=new THREE.MeshStandardMaterial({map:brickMap,roughness:1});
-  box(24,8,13,brickWall,-25,4.12,-28,true);
-  box(23,.35,14,frame,-25,8.25,-28,false);
-  box(16,5.5,11,brickWall,-25,10.95,-28,true);
-  // Four-sided hipped roof with a visible ridge silhouette, like the reference building.
-  const towerRoof=new THREE.Mesh(new THREE.ConeGeometry(9.1,3.4,4),roof);
-  towerRoof.rotation.y=Math.PI/4;towerRoof.position.set(-25,15.35,-28);towerRoof.castShadow=true;towerRoof.receiveShadow=true;group.add(towerRoof);
-  // Tower windows and a central emblem.
-  for(const x of [-29,-25,-21]){
-    box(1.45,2.35,.14,glass,x,11.0,-22.38,false);
-    box(1.65,.12,.22,frame,x,9.78,-22.3,false);
-  }
-  box(2.2,1.25,.18,gold,-25,13.15,-22.28,false);
-  for(const x of [-33,-29,-21,-17]){
-    box(2.25,2.1,.16,frame,x,4.5,-21.38,false);
-    box(1.92,1.76,.12,glass,x,4.5,-21.27,false);
-    box(2.35,.12,.2,frame,x,3.38,-21.24,false);
-  }
-  box(3.2,3.2,.18,frame,-25,1.85,-21.32,false);
-  box(2.82,2.82,.12,glass,-25,1.85,-21.19,false);
-  // Discreet institutional plaque on the command building's front façade.
-  const plaqueCanvas=document.createElement('canvas');plaqueCanvas.width=1024;plaqueCanvas.height=160;
-  const plaqueCtx=plaqueCanvas.getContext('2d');plaqueCtx.fillStyle='#263a30';plaqueCtx.fillRect(0,0,1024,160);
-  plaqueCtx.strokeStyle='#c8ad76';plaqueCtx.lineWidth=7;plaqueCtx.strokeRect(5,5,1014,150);
-  plaqueCtx.fillStyle='#f1ead9';plaqueCtx.font='bold 58px Georgia';plaqueCtx.textAlign='center';plaqueCtx.textBaseline='middle';
-  plaqueCtx.fillText('PORTARIA PRINCIPAL',512,82);
-  const plaqueTexture=new THREE.CanvasTexture(plaqueCanvas);plaqueTexture.colorSpace=THREE.SRGBColorSpace;
-  const plaque=new THREE.Mesh(new THREE.PlaneGeometry(9.5,1.35),new THREE.MeshStandardMaterial({map:plaqueTexture,roughness:.75}));
-  plaque.position.set(-25,7.05,-21.18);group.add(plaque);
-  // Contemporary command-building frontage: glazed entrance canopy, metal fins and a stone plinth.
-  const canopy=new THREE.Mesh(new THREE.BoxGeometry(13,.22,4.2),dark);
-  canopy.position.set(-25,5.65,-19.25);canopy.castShadow=true;group.add(canopy);
-  for(const x of [-30.5,-19.5]){
-    const post=new THREE.Mesh(new THREE.BoxGeometry(.22,5.3,.22),frame);
-    post.position.set(x,2.85,-18.2);post.castShadow=true;group.add(post);
-  }
-  for(const x of [-34,-31,-19,-16]){
-    box(.18,4.8,.22,gold,x,4.1,-21.05,false);
-  }
-  box(12,.22,.35,frame,-25,.38,-21.15,false);
-  // Two brick guardhouses in front of the main building, with hipped roofs.
-  function guardhouse(x,z){
-    box(5.2,3.5,4.8,brickWall,x,1.85,z,true);
-    box(5.45,.22,5.05,deep,x,3.62,z,false);
-    // Compact four-sided hipped roof with dark metal finish.
-    const boothRoof=new THREE.Mesh(new THREE.ConeGeometry(4.05,1.45,4),roof);
-    boothRoof.rotation.y=Math.PI/4;boothRoof.position.set(x,4.18,z);boothRoof.castShadow=true;boothRoof.receiveShadow=true;group.add(boothRoof);
-    box(2.65,1.7,.18,frame,x,2.35,z+2.46,false);
-    box(2.35,1.4,.12,glass,x,2.38,z+2.57,false);
-    box(2.85,.16,.28,frame,x,1.55,z+2.62,false);
-    box(.16,1.7,.2,frame,x-1.28,2.35,z+2.56,false);
-    box(.16,1.7,.2,frame,x+1.28,2.35,z+2.56,false);
-    box(1.15,2.2,.16,deep,x-1.85,1.25,z+2.5,false);
-    // Side glazing, masonry corner piers and a crisp roof fascia finish each booth.
-    box(1.55,1.45,.14,glass,x+2.62,2.35,z-.25,false);
-    box(.18,3.35,.22,frame,x-2.55,1.85,z+2.35,false);
-    box(.18,3.35,.22,frame,x+2.55,1.85,z+2.35,false);
-    box(5.65,.16,5.25,frame,x,3.78,z,false);
-    box(2.4,.14,.28,gold,x,4.1,z+2.5,false);
-  }
-  guardhouse(-79,3.4);guardhouse(-7,3.4);
-  // Large, uninterrupted concrete forecourt: the entry avenue opens into this plaza.
-  // No extra slab is laid over the campus floor; buildings are arranged around the open space.
-  // Buildings grouped beyond the open forecourt.
-  function building(x,z,w,d,h,wall,roof=deep){
-    box(w,h,d,wall,x,h/2+.12,z,true);
-    box(w+.45,.35,d+.45,roof,x,h+.27,z,false);
-    box(w+.2,.18,.22,gold,x,h+.48,z-d/2-.12,false);
-    const front=z+d/2+.08;
-    box(2.2,2.55,.18,glass,x,1.38,front,false);
-    box(2.55,.18,.3,concrete,x,2.72,front,false);
-    for(let floor=0;floor<Math.max(1,Math.floor(h/3));floor++){
-      for(let side of [-1,1])box(1.5,1.15,.12,glass,x+side*w*.29,2.2+floor*2.7,front,false);
+  function addBrickWall(w, h, d, x, y, z, collide = true) {
+    const wall = addBox(w, h, d, M.brick, x, y, z, collide);
+    // Fine horizontal courses and staggered vertical joints, kept shallow to avoid z-fighting.
+    const front = z + d / 2 + .012;
+    for (let row = 0; row < Math.floor(h / .42); row++) {
+      const yy = y - h / 2 + .22 + row * .42;
+      addBox(w, .018, .018, M.mortar, x, yy, front, false);
+      const offset = row % 2 ? .42 : 0;
+      for (let col = -Math.ceil(w / .84); col <= Math.ceil(w / .84); col++) {
+        const xx = x + col * .84 + offset;
+        if (Math.abs(xx - x) < w / 2 - .05) addBox(.018, .39, .018, M.mortar, xx, yy + .19, front + .002, false);
+      }
     }
-    return {x,z,w,d};
+    return wall;
   }
-  const barracks=building(-68,-68,18,12,7,green);
-  const admin=building(-43,-68,16,12,6,concrete);
-  const dining=building(-18,-68,16,12,5,green);
-  const infirmary=building(-68,-88,14,10,4.5,concrete);
-  const garage=building(-39,-89,24,12,5,dark);
-  const storage=building(-12,-89,14,12,4,green);
-  // Garage doors and a few stylized parked service vehicles (decorative only).
-  for(const x of [-46,-39,-32])box(5,.12,.16,white,x,2.2,-82.85,false);
-  // Training area sits to the western side of the open forecourt, clear of the main avenue.
-  const trainingSurface=mat(0x777c70);
-  slab(28,24,trainingSurface,-69,-48,.02);
-  for(let x=-81;x<=-57;x+=8)box(.12,.025,22,white,x,.12,-48,false);
-  for(let z of [-59,-37])box(26,.025,.12,white,-69,.12,z,false);
-  const obstacleMat=mat(0x4b5b45);
-  for(const x of [-79,-71,-63,-55]){
-    box(1.2,1.2,1.2,obstacleMat,x,.9,-48,true);
-    box(2.4,.18,.18,gold,x,1.65,-48,false);
+  function addWindow(x, y, z, w, h, front = true) {
+    const depth = .13, faceZ = z;
+    addBox(w + .28, h + .28, depth, M.concrete, x, y, faceZ, false);
+    addBox(w, h, .055, M.glass, x, y, faceZ + (front ? .09 : -.09), false);
+    addBox(.09, h + .12, .12, M.gold, x - w / 2, y, faceZ + .13, false);
+    addBox(.09, h + .12, .12, M.gold, x + w / 2, y, faceZ + .13, false);
+    addBox(w + .16, .08, .16, M.concrete, x, y - h / 2 - .08, faceZ + .14, false);
+    addBox(.07, h, .09, M.concreteDark, x, y, faceZ + .15, false);
+    addBox(w, .07, .09, M.concreteDark, x, y, faceZ + .15, false);
   }
-  // Parade flagpoles and campus lighting.
-  for(const x of [-75,-11]){
-    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,8,8),gold);pole.position.set(x,4,-18);pole.castShadow=true;group.add(pole);
-    box(2.1,1.1,.08,green,x+1.05,7.1,-18,false);
+  function addSignTexture(title, subtitle, width = 2048, height = 256) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 0, height);
+    gradient.addColorStop(0, '#354b3d'); gradient.addColorStop(1, '#17291f');
+    ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, height);
+    ctx.strokeStyle = '#d0b477'; ctx.lineWidth = 8; ctx.strokeRect(8, 8, width - 16, height - 16);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f4efdf'; ctx.font = 'bold 112px Georgia';
+    ctx.fillText(title, width / 2, subtitle ? height * .40 : height * .52, width - 100);
+    if (subtitle) {
+      ctx.fillStyle = '#e0d1aa'; ctx.font = '34px Arial';
+      ctx.fillText(subtitle, width / 2, height * .79, width - 120);
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    return texture;
   }
-  const lamp=mat(0x28322d,.55,.45),glow=mat(0xffdf9a,.3);
-  for(const [x,z] of [[-76,-17],[-10,-17],[-76,-45],[-10,-45],[-76,-76],[-10,-76]]){
-    box(.16,4.5,.16,lamp,x,2.25,z,false);box(.8,.18,.5,glow,x,4.48,z,false);
+
+  // ── SITE FLOOR: one continuous campus apron, not stacked floating pads.
+  addSlab(86, 120, M.concrete, -43, -39, .015, 'Praça interna contínua');
+  addSlab(60, 25, M.asphalt, -43, 1.5, .075, 'Avenida de aproximação');
+  addSlab(60, 18, M.concrete, -43, -20, .035, 'Faixa de transição em concreto');
+
+  // Sidewalks and curbs connect to the town boulevard at the same ground datum.
+  addSlab(3.2, 120, M.concrete, -75.2, -39, .065, 'Calçada oeste');
+  addSlab(3.2, 120, M.concrete, -10.8, -39, .065, 'Calçada leste');
+  addBox(.22, .2, 120, M.concreteDark, -73.5, .09, -39, false);
+  addBox(.22, .2, 120, M.concreteDark, -12.5, .09, -39, false);
+  addSlab(60, 5, M.concrete, -43, 14.8, .06, 'Passeio de chegada');
+
+  // Boulevard paint: paired yellow lines, white lane guides and a full zebra crossing.
+  for (const x of [-69, -63, -57, -51]) {
+    addLine(x - .11, -7, x - .11, 11, .16, M.yellow);
+    addLine(x + .11, -7, x + .11, 11, .16, M.yellow);
   }
-  // Low perimeter markers define the compound without enclosing the central arrival space.
-  for(let x=-77;x<=-9;x+=4){box(.28,.8,.28,deep,x,.4,-96,true);}
-  // Rotate the complete installation so the gate faces the town's westbound avenue.
-  // Local +Z becomes world +X; the entrance sits at the end of the town street.
-  const centerX=-43,centerZ=-35;
-  group.rotation.y=Math.PI/2;
-  group.position.set(-8,0,-78);
-  const worldObstacles=obstacles.map(o=>({
-    x:centerX+(o.z-centerZ),
-    z:centerZ-(o.x-centerX),
-    halfW:o.halfD,
-    halfD:o.halfW
+  for (let z = -5; z <= 10; z += 5) addBox(.16, .035, 2.5, M.white, -60, .12, z, false);
+  for (const x of [-35, -19]) addLine(x, -7, x, 11, .16, M.yellow);
+  for (let z = -5; z <= 10; z += 4) addBox(.14, .035, 2.1, M.white, -43, .12, z, false);
+  for (const z of [11.4, 12.15]) addLine(-72, z, -14, z, .19, M.yellow);
+  for (let x = -71; x <= -15; x += 2.45) addBox(1.45, .04, 3.0, M.white, x, .13, 15.2, false);
+
+  // Pedestrian forecourt: clearly different paving texture, flush with the avenue.
+  for (let x = -71; x <= -15; x += 7) {
+    addLine(x, -22, x, -17, .035, M.concreteDark, .105);
+  }
+
+  // ── MONUMENTAL GATE: paired structural piers and a broad overhead fascia.
+  const gateX = -43, gateFront = -1.2;
+  for (const x of [-72, -14]) {
+    addBox(2.25, 8.4, 2.7, M.concrete, x, 4.18, gateFront, true, 'Pilar estrutural da portaria');
+    addBox(2.36, .24, 2.82, M.gold, x, 8.38, gateFront, false);
+    addBox(1.72, 6.9, .18, M.green, x, 4.05, gateFront + 1.43, false);
+    addBox(1.38, .12, .22, M.gold, x, 7.15, gateFront + 1.55, false);
+    addBox(.16, 5.2, .12, M.glow, x - .78, 4.05, gateFront + 1.57, false);
+    addBox(.16, 5.2, .12, M.glow, x + .78, 4.05, gateFront + 1.57, false);
+    addBox(2.6, .16, 3.0, M.metal, x, 8.62, gateFront, false);
+  }
+  addBox(60.2, 1.72, 3.0, M.green, gateX, 9.05, gateFront, false, 'Viga monumental — EXÉRCITO BRASILEIRO');
+  addBox(60.7, .13, 3.12, M.gold, gateX, 9.98, gateFront, false);
+  addBox(60.7, .13, 3.12, M.metal, gateX, 8.12, gateFront, false);
+  const fascia = new THREE.Mesh(
+    new THREE.PlaneGeometry(57.8, 1.35),
+    new THREE.MeshBasicMaterial({ map: addSignTexture('EXÉRCITO BRASILEIRO', 'PORTARIA PRINCIPAL'), toneMapped: false })
+  );
+  fascia.position.set(gateX, 9.08, gateFront + 1.52);
+  site.add(fascia);
+
+  // ── CENTRAL INSTITUTIONAL BUILDING, set behind the overhead gate.
+  const mainX = -43, mainZ = -29;
+  addBrickWall(25, 7.4, 13, mainX, 3.72, mainZ, true);
+  addBox(25.5, .28, 13.5, M.concrete, mainX, 7.48, mainZ, false);
+  // Raised central tower and broad hipped roof, visible above the portal fascia.
+  addBrickWall(16.5, 5.8, 10.6, mainX, 10.25, mainZ, true);
+  addBox(16.9, .2, 10.9, M.concrete, mainX, 13.2, mainZ, false);
+  addHipRoof(mainX, 13.3, mainZ, 18.2, 12.4, 3.35, M.roof);
+  // Front-facing tower windows, framed individually.
+  for (const x of [-48.5, -43, -37.5]) addWindow(x, 10.25, mainZ + 5.42, 1.75, 2.35);
+  // Lower façade: repeated windows, central glazed entry and a projecting canopy.
+  for (const x of [-52, -46.5, -39.5, -34]) addWindow(x, 4.35, mainZ + 6.62, 2.05, 2.15);
+  addBox(3.35, 3.05, .18, M.concrete, mainX, 1.72, mainZ + 6.68, false);
+  addBox(2.9, 2.65, .08, M.glassLight, mainX, 1.78, mainZ + 6.8, false);
+  addBox(13.5, .24, 4.2, M.green, mainX, 6.15, mainZ + 8.25, false);
+  addBox(13.8, .12, 4.35, M.gold, mainX, 6.3, mainZ + 8.25, false);
+  for (const x of [-48.5, -37.5]) addBox(.22, 5.3, .22, M.concrete, x, 2.85, mainZ + 9.5, false);
+  // Institutional plaque on the central façade.
+  const plaque = new THREE.Mesh(
+    new THREE.PlaneGeometry(10.5, 1.15),
+    new THREE.MeshBasicMaterial({ map: addSignTexture('PORTARIA PRINCIPAL', 'EXÉRCITO BRASILEIRO', 1024, 180), toneMapped: false })
+  );
+  plaque.position.set(mainX, 7.0, mainZ + 6.72);
+  site.add(plaque);
+
+  // ── TWO COMPLETE GUARDHOUSES, balanced left and right of the central approach.
+  function guardhouse(x, z, label) {
+    addBrickWall(5.7, 3.65, 5.0, x, 1.83, z, true);
+    addBox(5.95, .18, 5.25, M.concrete, x, 3.72, z, false);
+    // Front observation window with masonry surround and visible side window.
+    addWindow(x, 2.28, z + 2.57, 2.45, 1.45);
+    addWindow(x + 2.91, 2.28, z, 1.5, 1.35);
+    // Side door with a glazed upper panel and a handle.
+    addBox(.13, 2.35, .95, M.green, x - 2.91, 1.25, z - .55, false);
+    addBox(.08, .95, .62, M.glassLight, x - 2.82, 1.78, z - .55, false);
+    addBox(.12, .12, .12, M.gold, x - 2.78, 1.18, z - .2, false);
+    addHipRoof(x, 3.82, z, 6.45, 5.75, 1.65, M.roof);
+    addBox(2.6, .12, .18, M.gold, x, 3.96, z + 2.9, false);
+    // A small illuminated nameplate makes the booth feel occupied and finished.
+    addBox(1.8, .48, .08, M.green, x, 3.0, z + 2.63, false);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.65, .34), new THREE.MeshBasicMaterial({
+      map: addSignTexture(label, '', 512, 128), toneMapped: false
+    }));
+    plate.position.set(x, 3.0, z + 2.69);
+    site.add(plate);
+    addSlab(7.1, 6.2, M.concrete, x, z, .09, 'Calçada da guarita');
+    addBox(5.95, .12, .16, M.concreteDark, x, .15, z + 3.2, false);
+    // Small wall-mounted light.
+    addBox(.42, .16, .2, M.glow, x + 2.35, 3.15, z + 2.62, false);
+  }
+  guardhouse(-65, 2.1, 'PORTARIA');
+  guardhouse(-21, 2.1, 'PORTARIA');
+
+  // ── APPROACH DETAILS: decorative bollards, signs and lane markers.
+  function bollard(x, z) {
+    addBox(.28, .9, .28, M.metal, x, .48, z, true);
+    addBox(.32, .12, .32, M.gold, x, .96, z, false);
+    addBox(.12, .24, .12, M.glow, x, .65, z + .16, false);
+  }
+  for (const x of [-74, -12]) for (const z of [4, 9, 18]) bollard(x, z);
+  function wayfindingSign(x, z, title, subtitle) {
+    addBox(.16, 2.0, .16, M.metal, x, 1.0, z, false);
+    addBox(2.0, .85, .12, M.green, x, 2.15, z, false);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.82, .68), new THREE.MeshBasicMaterial({
+      map: addSignTexture(title, subtitle, 768, 256), toneMapped: false
+    }));
+    sign.position.set(x, 2.15, z + .075); site.add(sign);
+  }
+  wayfindingSign(-77, 20, 'ENTRADA', 'EXÉRCITO BRASILEIRO');
+  wayfindingSign(-9, 20, 'ACESSO', 'ÁREA INTERNA');
+
+  // Pedestrian route on the eastern sidewalk, separated visually from the road surface.
+  addSlab(5.2, 24, M.concrete, -7.8, 7.5, .085, 'Passeio de pedestres');
+  for (const z of [-2, 2, 6, 10, 14]) {
+    addBox(.18, 1.15, .18, M.metal, -9.8, .65, z, false);
+    addBox(.18, 1.15, .18, M.metal, -5.8, .65, z, false);
+  }
+
+  // ── OPEN FORECOURT: buildings set back from the central plaza and boulevard.
+  function campusBuilding(x, z, w, d, h, wallMat, title) {
+    addBox(w, h, d, wallMat, x, h / 2 + .04, z, true, title);
+    addBox(w + .45, .32, d + .45, M.roof, x, h + .2, z, false);
+    addBox(w + .15, .16, .22, M.gold, x, h + .4, z + d / 2 + .1, false);
+    addBox(2.25, 2.65, .14, M.glass, x, 1.38, z + d / 2 + .09, false);
+    for (const side of [-1, 1]) {
+      for (let floor = 0; floor < Math.max(1, Math.floor(h / 3)); floor++) {
+        addWindow(x + side * w * .29, 2.25 + floor * 2.55, z + d / 2 + .12, 1.45, 1.12);
+      }
+    }
+    // Entrance steps are shallow and share the forecourt datum.
+    addSlab(4.2, 2.2, M.concrete, x, z + d / 2 + 1.15, .09);
+  }
+  campusBuilding(-68, -67, 18, 12, 7, M.green2, 'Alojamento');
+  campusBuilding(-43, -68, 17, 12, 6, M.concreteDark, 'Administração');
+  campusBuilding(-18, -67, 17, 12, 5, M.green2, 'Refeitório');
+  campusBuilding(-68, -91, 14, 10, 4.5, M.concreteDark, 'Enfermaria');
+  campusBuilding(-40, -92, 23, 12, 5, M.green, 'Garagem');
+  campusBuilding(-13, -91, 14, 11, 4, M.green2, 'Almoxarifado');
+
+  // Training ground stays off the main arrival axis, with a clean rectangular surface.
+  addSlab(28, 24, M.concreteDark, -69, -43, .055, 'Área de treinamento');
+  for (let x = -81; x <= -57; x += 8) addLine(x, -54, x, -32, .11, M.white, .15);
+  for (const z of [-55, -31]) addLine(-82, z, -56, z, .11, M.white, .15);
+  for (const x of [-79, -71, -63, -55]) {
+    addBox(1.15, 1.2, 1.15, M.green, x, .66, -43, true);
+    addBox(2.3, .12, .16, M.gold, x, 1.32, -43, false);
+  }
+
+  // ── PUBLIC-REALM FINISHES: planted edges and human-scale lighting.
+  const treeTrunk = new THREE.MeshStandardMaterial({ color: 0x55432e, roughness: 1 });
+  const crownMats = [0x31543a, 0x3e6441, 0x27452f].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
+  function ornamentalTree(x, z, scale = 1) {
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.16, .24, 2.6 * scale, 7), treeTrunk);
+    trunk.position.set(x, 1.3 * scale, z); trunk.castShadow = true; site.add(trunk);
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(1, 9, 7), crownMats[(Math.abs(Math.round(x + z)) % crownMats.length)]);
+    crown.position.set(x, 3.1 * scale, z); crown.scale.set(1.45 * scale, 1.05 * scale, 1.35 * scale); crown.castShadow = true; site.add(crown);
+    obstacles.push({ x, z, halfW: .55 * scale, halfD: .55 * scale });
+  }
+  for (const z of [-12, -28, -47, -62, -80]) {
+    ornamentalTree(-81.5, z, .9);
+    ornamentalTree(-4.5, z, .9);
+  }
+  for (const x of [-78, -8]) {
+    addBox(.18, 4.8, .18, M.lamp, x, 2.4, -14, false);
+    addBox(1.05, .18, .42, M.lamp, x + .45, 4.72, -14, false);
+    addBox(.46, .22, .42, M.glow, x + .95, 4.68, -14, false);
+    addBox(.18, 4.8, .18, M.lamp, x, 2.4, -48, false);
+    addBox(1.05, .18, .42, M.lamp, x + .45, 4.72, -48, false);
+    addBox(.46, .22, .42, M.glow, x + .95, 4.68, -48, false);
+  }
+
+  // Small flagpoles are decorative campus elements, positioned away from the drive.
+  for (const x of [-77, -9]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.055, .09, 7.5, 8), M.gold);
+    pole.position.set(x, 3.75, -24); pole.castShadow = true; site.add(pole);
+    addBox(1.7, .9, .055, M.green, x + .85, 6.55, -24, false);
+  }
+
+  // Coordinate transform: local +Z faces the city. Rotate the entire campus once.
+  site.rotation.y = Math.PI / 2;
+  site.position.set(-8, 0, -78);
+
+  // Transform local obstacle rectangles into world-aligned AABBs after the 90° rotation.
+  const worldObstacles = obstacles.map(o => ({
+    x: -8 + o.z,
+    z: -78 - o.x,
+    halfW: o.halfD,
+    halfD: o.halfW
   }));
-  return {obstacles:worldObstacles,spawn:{x:9,z:-35}};
+
+  // Player begins on the city side of the gate, facing the monumental entrance.
+  return { obstacles: worldObstacles, spawn: { x: 8.5, z: -35 } };
 }
