@@ -35,7 +35,7 @@ const bladeGeo=new THREE.ConeGeometry(.075,.62,3);bladeGeo.translate(0,.31,0);
 const grassMat=new THREE.MeshStandardMaterial({color:0x789343,roughness:1,side:THREE.DoubleSide});
 const grass=new THREE.InstancedMesh(bladeGeo,grassMat,9500);grass.receiveShadow=true;
 const dummy=new THREE.Object3D();let seed=7341;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-for(let i=0;i<9500;i++){const x=(rand()-.5)*175,z=(rand()-.5)*175;const s=.45+rand()*.9;dummy.position.set(x,heightAt(x,z)+.02,z);dummy.rotation.set((rand()-.5)*.12,rand()*Math.PI*2,(rand()-.5)*.12);dummy.scale.set(s,s,s);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}scene.add(grass);
+for(let i=0;i<9500;i++){const x=(rand()-.5)*175,z=(rand()-.5)*175;if(x>4&&x<76&&z>-76&&z<6)continue;const s=.45+rand()*.9;dummy.position.set(x,heightAt(x,z)+.02,z);dummy.rotation.set((rand()-.5)*.12,rand()*Math.PI*2,(rand()-.5)*.12);dummy.scale.set(s,s,s);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}scene.add(grass);
 
 // Tropical trees: layered trunks, crowns and fern-like canopy silhouettes.
 const trunkGeo=new THREE.CylinderGeometry(.22,.48,7,7);
@@ -45,7 +45,7 @@ const leafMats=[0x24442b,0x315735,0x3d6137,0x1b3828].map(c=>new THREE.MeshStanda
 const trees=new THREE.Group();scene.add(trees);
 const treeObstacles=[];
 for(let i=0;i<145;i++){
- let x=(rand()-.5)*175,z=(rand()-.5)*175;if(Math.hypot(x,z)<13){x+=x<0?-18:18;z+=z<0?-15:15;}
+ let x=(rand()-.5)*175,z=(rand()-.5)*175;if(x>4&&x<76&&z>-76&&z<6)continue;if(Math.hypot(x,z)<13){x+=x<0?-18:18;z+=z<0?-15:15;}
  const y=heightAt(x,z),h=5+rand()*8;
  treeObstacles.push({x,z,radius:1.05});
  const trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.set(x,y+h/2,z);trunk.scale.set(.65+rand()*.7,h/7,.65+rand()*.7);trunk.castShadow=true;trees.add(trunk);
@@ -56,7 +56,88 @@ const fernGeo=new THREE.BufferGeometry();const fernVerts=[];
 for(let j=0;j<7;j++){const a=j/7*Math.PI*2;fernVerts.push(0,0,0,Math.cos(a)*1.15,.75+rand()*.5,Math.sin(a)*1.15);}
 fernGeo.setAttribute('position',new THREE.Float32BufferAttribute(fernVerts,3));fernGeo.setIndex([0,1,2,0,3,4,0,5,6,0,7,8,0,9,10,0,11,12,0,13,14]);fernGeo.computeVertexNormals();
 const fernMat=new THREE.MeshStandardMaterial({color:0x38633b,side:THREE.DoubleSide,roughness:1});
-for(let i=0;i<180;i++){const x=(rand()-.5)*170,z=(rand()-.5)*170;const f=new THREE.Mesh(fernGeo,fernMat);f.position.set(x,heightAt(x,z),z);f.rotation.y=rand()*6.28;f.scale.setScalar(.6+rand()*.9);scene.add(f);}
+for(let i=0;i<180;i++){const x=(rand()-.5)*170,z=(rand()-.5)*170;if(x>4&&x<76&&z>-76&&z<6)continue;const f=new THREE.Mesh(fernGeo,fernMat);f.position.set(x,heightAt(x,z),z);f.rotation.y=rand()*6.28;f.scale.setScalar(.6+rand()*.9);scene.add(f);}
+
+
+// Detailed procedural town district: paved streets, sidewalks, buildings and street furniture.
+const city=new THREE.Group();scene.add(city);
+const asphalt=new THREE.MeshStandardMaterial({color:0x343a3b,roughness:.96});
+const sidewalk=new THREE.MeshStandardMaterial({color:0xaaa99d,roughness:1});
+const curbMat=new THREE.MeshStandardMaterial({color:0x777b75,roughness:1});
+const concrete=new THREE.MeshStandardMaterial({color:0xc6c0ad,roughness:.95});
+const glass=new THREE.MeshStandardMaterial({color:0x263f4b,metalness:.28,roughness:.22});
+const windowLight=new THREE.MeshStandardMaterial({color:0xe7c98b,emissive:0x74552a,emissiveIntensity:.24});
+const roofMat=new THREE.MeshStandardMaterial({color:0x45494a,roughness:1});
+const trim=new THREE.MeshStandardMaterial({color:0xeee5d1,roughness:.9});
+const signMat=new THREE.MeshStandardMaterial({color:0x345b4c,roughness:.8});
+function cityBox(w,h,d,mat,x,y,z,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;city.add(m);return m;}
+function road(x,z,w,d){const y=heightAt(x,z)+.10;cityBox(w,.16,d,asphalt,x,y,z,false);}
+// Main avenues and smaller cross streets.
+road(40,-35,9,86);road(40,-8,76,7);road(40,-62,76,7);
+for(const x of [18,62])road(x,-35,6,86);
+for(const x of [12,68]){cityBox(1.2,.22,86,curbMat,x,heightAt(x,-35)+.19,-35,false);}
+for(const z of [-8,-62]){cityBox(76,.2,1.2,curbMat,40,heightAt(40,z)+.2,z,false);}
+for(const x of [12,22,58,68])cityBox(2,.035,78,sidewalk,x,heightAt(x,-35)+.22,-35,false);
+for(const z of [-3,-13,-57,-67])cityBox(72,.035,2,sidewalk,40,heightAt(40,z)+.22,z,false);
+// Dashed lane markings.
+const lineMat=new THREE.MeshStandardMaterial({color:0xe7dfbd,roughness:1});
+for(let z=-75;z<-1;z+=7)cityBox(.16,.025,3.2,lineMat,40,heightAt(40,z)+.20,z,false);
+for(let x=5;x<76;x+=7){cityBox(3.2,.025,.16,lineMat,x,heightAt(x,-8)+.20,-8,false);cityBox(3.2,.025,.16,lineMat,x,heightAt(x,-62)+.20,-62,false);}
+const buildingColors=[0xb7a58b,0xc6c0ae,0x9eaa9b,0xb9b2a1,0x8d9a9a,0xc4a78a];
+function makeBuilding(x,z,w,d,floors,idx){
+ const groundY=heightAt(x,z),height=floors*3.25;
+ const wallMat=new THREE.MeshStandardMaterial({color:buildingColors[idx%buildingColors.length],roughness:.92});
+ cityBox(w,height,d,wallMat,x,groundY+height/2,z);
+ cityBox(w+.35,.28,d+.35,concrete,x,groundY+height+.14,z);
+ cityBox(w+.65,.35,d+.65,roofMat,x,groundY+height+.42,z);
+ // Front façade: framed windows, sills and a visible entrance.
+ const front=z+d/2+.035;
+ for(let floor=0;floor<floors;floor++){
+  const wy=groundY+1.05+floor*3.25;
+  for(let col=0;col<Math.max(2,Math.floor(w/2.6));col++){
+   const wx=x-w/2+1.35+col*2.6;if(wx>x+w/2-.8)continue;
+   cityBox(1.25,1.45,.10,trim,wx,wy,front,false);
+   cityBox(1.03,1.22,.12,(rand()>.32?glass:windowLight),wx,wy,front+.07,false);
+   cityBox(1.3,.12,.2,concrete,wx,wy-.78,front+.08,false);
+  }
+ }
+ cityBox(1.35,2.35,.16,signMat,x,groundY+1.2,front+.13,false);
+ cityBox(1.05,.14,.08,trim,x,groundY+2.35,front+.23,false);
+ // Side windows add depth when the player walks past the block.
+ for(let floor=0;floor<floors;floor++)for(let k=0;k<Math.max(1,Math.floor(d/4));k++){
+  const wz=z-d/2+2+k*4;
+  cityBox(.10,1.25,1.45,trim,x+w/2+.04,groundY+1.1+floor*3.25,wz,false);
+  cityBox(.12,1.02,1.2,glass,x+w/2+.11,groundY+1.1+floor*3.25,wz,false);
+ }
+ // Small shop sign and awning on selected ground-floor façades.
+ if(idx%2===0){cityBox(w*.62,.42,.35,signMat,x,groundY+3.05,front+.2,false);cityBox(w*.68,.12,.55,trim,x,groundY+2.78,front+.24,false);}
+}
+const blocks=[
+ [10,-20,10,12,2],[25,-20,12,13,3],[55,-20,13,12,2],[70,-20,10,13,3],
+ [10,-48,11,13,3],[25,-48,13,14,2],[55,-48,13,14,3],[70,-48,10,13,2],
+ [27,0,12,10,2],[54,0,13,10,2],[27,-76,12,10,3],[54,-76,13,10,2]
+];
+blocks.forEach((b,i)=>makeBuilding(...b,i));
+// Street lamps with warm lanterns.
+const lampMetal=new THREE.MeshStandardMaterial({color:0x343b38,metalness:.55,roughness:.55});
+const lampGlow=new THREE.MeshStandardMaterial({color:0xffe2a1,emissive:0xffbd63,emissiveIntensity:1.1});
+for(const z of [-70,-52,-34,-16,0])for(const x of [14,66]){
+ cityBox(.18,4.8,.18,lampMetal,x,heightAt(x,z)+2.4,z);
+ cityBox(1.35,.14,.14,lampMetal,x+.55,heightAt(x,z)+4.65,z);
+ cityBox(.48,.3,.42,lampGlow,x+1.05,heightAt(x,z)+4.55,z);
+}
+// Trees in small planted squares soften the streetscape.
+const urbanLeaf=new THREE.MeshStandardMaterial({color:0x477247,roughness:1});
+for(const [x,z] of [[7,-7],[73,-7],[7,-63],[73,-63],[7,-35],[73,-35]]){
+ const y=heightAt(x,z);cityBox(3,.12,3,curbMat,x,y+.12,z,false);
+ const t=new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,2.5,7),trunkMat);t.position.set(x,y+1.35,z);t.castShadow=true;city.add(t);
+ const c=new THREE.Mesh(new THREE.SphereGeometry(1,9,7),urbanLeaf);c.position.set(x,y+3.2,z);c.scale.set(1.65,1.35,1.65);c.castShadow=true;city.add(c);
+}
+// A small public square with a fountain-like centerpiece.
+cityBox(13,.18,10,sidewalk,40,heightAt(40,-35)+.2,-35,false);
+cityBox(4,.45,4,concrete,40,heightAt(40,-35)+.48,-35,false);
+const fountainWater=new THREE.MeshStandardMaterial({color:0x548d9a,metalness:.25,roughness:.2});
+cityBox(2.7,.12,2.7,fountainWater,40,heightAt(40,-35)+.78,-35,false);
 
 // Third-person player character: a simple, readable field-uniform model.
 const player=new THREE.Group();scene.add(player);
