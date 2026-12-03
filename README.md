@@ -1,22 +1,25 @@
-# EXÉRCITO BRASILEIRO — Roblox experience
+# EXÉRCITO BRASILEIRO — abertura web
 
-Projeto Roblox organizado para edição com [Rojo](https://rojo.space/).
+Projeto web estático da experiência **EXÉRCITO BRASILEIRO (E.B.)**, com abertura cinematográfica responsiva para navegador e publicação pelo Render.
 
-## Estrutura
-- `src/client/OpeningSequence.client.lua`: abertura cinematográfica executada no cliente.
-- `default.project.json`: mapeamento Rojo para Roblox Studio.
+## Publicação no Render
+- Tipo: Static Site
+- Branch: `main`
+- Build command: vazio (HTML/CSS/JS puros)
+- Publish directory: `public`
 
-## Instalação
-1. Instale o Rojo no computador e conecte-o ao Roblox Studio.
-2. Abra este projeto com Rojo usando `rojo serve` e conecte o plugin do Studio.
-3. Sincronize o projeto. O LocalScript será colocado em `StarterPlayer/StarterPlayerScripts`.
-4. No início do arquivo `OpeningSequence.client.lua`, substitua os IDs de imagem pelos assets de brasão e floresta que você tenha direito de usar.
-5. Coloque no campo `ANTHEM_SOUND_ID` o ID de uma gravação do Hino do Exército Brasileiro que você tenha autorização para usar. O projeto não inclui nem redistribui a gravação.
+## Abertura
+- Tela escura com entrada do emblema ilustrativo E.B.
+- Revelação cinematográfica da floresta e título.
+- Controle de áudio e botão INICIAR.
+- Layout adaptado para celular e computador.
 
-## Como funciona
-A interface cobre a tela, toca o ambiente, apresenta o brasão, abre duas folhas laterais para revelar a floresta e mostra o título e o botão **INICIAR**. Ao iniciar, a interface faz uma transição e se remove. A abertura é local por jogador e não altera o terreno nem os sistemas do mapa.
+## Áudio
+Coloque gravações autorizadas nestes caminhos:
+- `public/assets/hino-exercito.mp3`
+- `public/assets/ambiente-floresta.mp3`
 
-## Observações
-- Os IDs de imagem e áudio começam vazios/zerados de propósito; adicione seus próprios assets no Roblox.
-- Teste no Studio em modo Play e confira a escala em celular.
-- Esta implementação é uma primeira versão funcional da abertura; os assets finais e a sincronização com a experiência precisam ser configurados no Roblox Studio.
+Os navegadores exigem interação do visitante antes de liberar áudio. Sem os arquivos de áudio, a abertura visual continua funcionando sem música.
+
+## Próxima etapa
+O botão INICIAR atualmente mostra uma tela de boas-vindas provisória. A cena jogável e suas mecânicas precisam ser implementadas e conectadas posteriormente.
