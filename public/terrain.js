@@ -317,7 +317,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  cameraOffset.set(Math.sin(yaw)*6.4,3.45,Math.cos(yaw)*6.4);
  followTarget.set(player.position.x+cameraOffset.x,player.position.y+cameraOffset.y,player.position.z+cameraOffset.z);
  camera.position.lerp(followTarget,1-Math.pow(.001,dt));
- const target=new THREE.Vector3(player.position.x,player.position.y+1.45,player.position.z);
+ const target=new THREE.Vector3(player.position.x-Math.sin(yaw)*4.2,player.position.y+1.45,player.position.z-Math.cos(yaw)*4.2);
  camera.lookAt(target);camera.rotateX(pitch*.38);
  renderer.render(scene,camera);frames++;if(performance.now()-stamp>1000){document.querySelector('#fps').textContent=frames+' FPS';frames=0;stamp=performance.now();}}
 function resizeGame(){const width=Math.max(1,root.clientWidth||document.documentElement.clientWidth||innerWidth);const height=Math.max(1,root.clientHeight||document.documentElement.clientHeight||innerHeight);camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';}
