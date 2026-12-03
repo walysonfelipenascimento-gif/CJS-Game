@@ -19,7 +19,7 @@ root.prepend(renderer.domElement);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9aabb0);
 scene.fog=new THREE.FogExp2(0x9aabb0,0.009);
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,420);
+const camera=new THREE.PerspectiveCamera(68,(root.clientWidth||innerWidth)/(root.clientHeight||innerHeight),.1,420);
 camera.position.set(0,2.2,12);
 const hemi=new THREE.HemisphereLight(0xd9e9ef,0x263a20,1.65);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe6b5,3.1);sun.position.set(-55,85,-35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;scene.add(sun);
@@ -223,26 +223,35 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 let yaw=0,pitch=-.08,lastX=0,lastY=0,cameraPointer=null,movePointer=null;
 const isTouch=matchMedia('(pointer:coarse)').matches;
 const stick=document.querySelector('#move-stick'),stickKnob=document.querySelector('#move-stick-knob');
-const stickVector={x:0,y:0};let stickOrigin={x:0,y:0};
-const STICK_RADIUS=48;
-function updateStick(e){const dx=e.clientX-stickOrigin.x,dy=e.clientY-stickOrigin.y,len=Math.hypot(dx,dy),scale=len>STICK_RADIUS?STICK_RADIUS/len:1;const x=dx*scale,y=dy*scale;stickVector.x=x/STICK_RADIUS;stickVector.y=y/STICK_RADIUS;stickKnob.style.left=`calc(50% + ${x}px)`;stickKnob.style.top=`calc(50% + ${y}px)`;}
-function endPointer(e){if(e.pointerId===movePointer){movePointer=null;stickVector.x=0;stickVector.y=0;stick.style.display='none';}if(e.pointerId===cameraPointer)cameraPointer=null;}
+const stickVector={x:0,y:0};
+const STICK_RADIUS=43;
+function updateStick(e){
+ const rect=stick.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+ const dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),scale=len>STICK_RADIUS?STICK_RADIUS/len:1;
+ const x=dx*scale,y=dy*scale;stickVector.x=x/STICK_RADIUS;stickVector.y=y/STICK_RADIUS;
+ stickKnob.style.left=`calc(50% + ${x}px)`;stickKnob.style.top=`calc(50% + ${y}px)`;
+}
+function resetStick(){stickVector.x=0;stickVector.y=0;stickKnob.style.left='50%';stickKnob.style.top='50%';}
+function endPointer(e){if(e.pointerId===movePointer){movePointer=null;resetStick();}if(e.pointerId===cameraPointer)cameraPointer=null;}
 renderer.domElement.addEventListener('click',()=>{if(!isTouch&&welcome?.style.display==='none')renderer.domElement.requestPointerLock?.();});
-document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.05,Math.min(1.05,pitch));}});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-.9,Math.min(.65,pitch));}});
 renderer.domElement.addEventListener('pointerdown',e=>{
- if(!isTouch){return;}
- if(e.clientX<innerWidth*.48&&movePointer===null){
-  movePointer=e.pointerId;stickOrigin={x:e.clientX,y:e.clientY};stick.style.left=`${e.clientX}px`;stick.style.top=`${e.clientY}px`;stick.style.display='block';updateStick(e);
- }else if(e.clientX>=innerWidth*.48&&cameraPointer===null){cameraPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;}
+ if(!isTouch)return;
+ if(e.clientX<innerWidth*.48&&movePointer===null){movePointer=e.pointerId;updateStick(e);}
+ else if(e.clientX>=innerWidth*.48&&cameraPointer===null){cameraPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;}
  renderer.domElement.setPointerCapture(e.pointerId);
 });
 renderer.domElement.addEventListener('pointermove',e=>{
  if(e.pointerId===movePointer){updateStick(e);return;}
- if(e.pointerId===cameraPointer){const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch-=dy*.003;pitch=Math.max(-1.05,Math.min(1.05,pitch));}
+ if(e.pointerId===cameraPointer){const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0046;pitch-=dy*.0035;pitch=Math.max(-.9,Math.min(.65,pitch));}
 });
 renderer.domElement.addEventListener('pointerup',endPointer);
 renderer.domElement.addEventListener('pointercancel',endPointer);
 renderer.domElement.addEventListener('lostpointercapture',endPointer);
+const sprintButton=document.querySelector('#sprint');let touchSprinting=false;
+if(sprintButton){sprintButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();touchSprinting=true;sprintButton.classList.add('active');});}
+function stopSprint(){touchSprinting=false;sprintButton?.classList.remove('active');}
+['pointerup','pointercancel','lostpointercapture'].forEach(type=>sprintButton?.addEventListener(type,stopSprint));
 const jumpButton=document.querySelector('#jump');
 function jump(){if(grounded){verticalVelocity=jumpSpeed;grounded=false;}}
 if(jumpButton)jumpButton.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
@@ -255,10 +264,12 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const side=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stickVector.x));
  const moving=forward!==0||side!==0;
  if(keys.Space)jump();
+ const sprinting=touchSprinting||keys.ShiftLeft||keys.ShiftRight;
+ const sprintButtonEl=document.querySelector('#sprint');if(sprintButtonEl)sprintButtonEl.textContent=sprinting?'CORRENDO':'CORRER';
  let inputX=(-Math.sin(yaw)*forward+Math.cos(yaw)*side);
  let inputZ=(-Math.cos(yaw)*forward-Math.sin(yaw)*side);
  const inputLength=Math.hypot(inputX,inputZ);if(inputLength>1){inputX/=inputLength;inputZ/=inputLength;}
- const maxSpeed=4.6,acceleration=moving?16:21;
+ const maxSpeed=sprinting?7.2:5.0,acceleration=moving?(sprinting?19:17):23;
  horizontalVelocity.x=THREE.MathUtils.damp(horizontalVelocity.x,inputX*maxSpeed,acceleration,dt);
  horizontalVelocity.y=THREE.MathUtils.damp(horizontalVelocity.y,inputZ*maxSpeed,acceleration,dt);
  let nextX=THREE.MathUtils.clamp(player.position.x+horizontalVelocity.x*dt,-88,88);
@@ -275,13 +286,13 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const groundY=heightAt(player.position.x,player.position.z);
  verticalVelocity-=gravity*dt;player.position.y+=verticalVelocity*dt;
  if(player.position.y<=groundY){player.position.y=groundY;verticalVelocity=0;grounded=true;}else grounded=false;
- if(moving){player.rotation.y=Math.atan2(inputX,-inputZ);const swing=grounded?Math.sin(performance.now()*.010)*.48:0;leftLeg.rotation.x=swing;rightLeg.rotation.x=-swing;leftArm.rotation.x=-swing*.65;rightArm.rotation.x=swing*.65;}
+ if(moving){const desiredRotation=Math.atan2(inputX,-inputZ);let angleDelta=Math.atan2(Math.sin(desiredRotation-player.rotation.y),Math.cos(desiredRotation-player.rotation.y));player.rotation.y+=angleDelta*Math.min(1,dt*12);const swing=grounded?Math.sin(performance.now()*(sprinting?.016:.011))*(sprinting?.68:.46):0;leftLeg.rotation.x=swing;rightLeg.rotation.x=-swing;leftArm.rotation.x=-swing*.72;rightArm.rotation.x=swing*.72;}
  else{leftLeg.rotation.x=THREE.MathUtils.damp(leftLeg.rotation.x,0,10,dt);rightLeg.rotation.x=THREE.MathUtils.damp(rightLeg.rotation.x,0,10,dt);leftArm.rotation.x=THREE.MathUtils.damp(leftArm.rotation.x,0,10,dt);rightArm.rotation.x=THREE.MathUtils.damp(rightArm.rotation.x,0,10,dt);}
- cameraOffset.set(Math.sin(yaw)*7,4.1,Math.cos(yaw)*7);
+ cameraOffset.set(Math.sin(yaw)*6.4,3.45,Math.cos(yaw)*6.4);
  followTarget.set(player.position.x+cameraOffset.x,player.position.y+cameraOffset.y,player.position.z+cameraOffset.z);
  camera.position.lerp(followTarget,1-Math.pow(.001,dt));
  const target=new THREE.Vector3(player.position.x,player.position.y+1.45,player.position.z);
- camera.lookAt(target);camera.rotateX(pitch*.45);
+ camera.lookAt(target);camera.rotateX(pitch*.38);
  renderer.render(scene,camera);frames++;if(performance.now()-stamp>1000){document.querySelector('#fps').textContent=frames+' FPS';frames=0;stamp=performance.now();}}
 function resizeGame(){const width=Math.max(1,root.clientWidth||document.documentElement.clientWidth||innerWidth);const height=Math.max(1,root.clientHeight||document.documentElement.clientHeight||innerHeight);camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';}
 addEventListener('resize',resizeGame,{passive:true});
