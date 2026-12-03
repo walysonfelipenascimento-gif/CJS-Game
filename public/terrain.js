@@ -30,7 +30,7 @@ function heightAt(x,z){
  const natural=Math.sin(x*.075)*1.5+Math.cos(z*.065)*1.15+Math.sin((x+z)*.035)*2.2+Math.cos(x*.018-z*.027)*2.4;
  // A level town plateau with a gradual transition into the surrounding hills.
  const cityEdge=Math.min(x-1,79-x,z+84,10-z);
- const baseEdge=Math.min(x+83,-2-x,z+97,24-z);
+ const baseEdge=Math.min(x+105,16-x,z+76,6-z);
  const t=Math.max(THREE.MathUtils.smoothstep(cityEdge,-10,7),THREE.MathUtils.smoothstep(baseEdge,-10,7));
  return THREE.MathUtils.lerp(natural,0,t);
 }
@@ -46,7 +46,7 @@ const bladeGeo=new THREE.ConeGeometry(.075,.62,3);bladeGeo.translate(0,.31,0);
 const grassMat=new THREE.MeshStandardMaterial({color:0x789343,roughness:1,side:THREE.DoubleSide});
 const grass=new THREE.InstancedMesh(bladeGeo,grassMat,9500);grass.receiveShadow=true;
 const dummy=new THREE.Object3D();let seed=7341;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-for(let i=0;i<9500;i++){const x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-83&&x<-2&&z>-97&&z<24))continue;const s=.45+rand()*.9;dummy.position.set(x,heightAt(x,z)+.02,z);dummy.rotation.set((rand()-.5)*.12,rand()*Math.PI*2,(rand()-.5)*.12);dummy.scale.set(s,s,s);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}scene.add(grass);
+for(let i=0;i<9500;i++){const x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7))continue;const s=.45+rand()*.9;dummy.position.set(x,heightAt(x,z)+.02,z);dummy.rotation.set((rand()-.5)*.12,rand()*Math.PI*2,(rand()-.5)*.12);dummy.scale.set(s,s,s);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}scene.add(grass);
 
 // Tropical trees: layered trunks, crowns and fern-like canopy silhouettes.
 const trunkGeo=new THREE.CylinderGeometry(.22,.48,7,7);
@@ -172,6 +172,12 @@ for(const z of [-76,-58,-40,-22,-4])for(const x of [14,66]){
  cityBox(1.2,.14,.14,lampMetal,x+.5,4.55,z);
  cityBox(.42,.28,.38,lampGlow,x+.96,4.48,z);
 }
+// Continue the town's central east-west street directly to the military gate.
+flatBox(18,.16,8,asphalt,-8,-35,roadY,false);
+flatBox(18,.22,2.4,sidewalk,-8,-40.2,walkY,false);
+flatBox(18,.22,2.4,sidewalk,-8,-29.8,walkY,false);
+flatBox(.22,.28,8,curbMat,-16.8,.14,-35,false);
+for(let x=-15;x<=0;x+=3)flatBox(.16,.025,3.2,whiteLine,x,.105,-35,false);
 // Roadside signs and marked bus-stop bays give the avenue scale.
 for(const z of [-18,-52]){
  cityBox(.14,2.1,.14,lampMetal,5,1.15,z);
