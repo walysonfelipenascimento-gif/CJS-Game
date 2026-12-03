@@ -100,8 +100,10 @@ for(const cross of [-7,-35,-63]){
 }
 // Lot plan: each block has a front building, a second building and a green courtyard.
 const facadeColors=[0xb7a58b,0xc6c0ae,0x9eaa9b,0xb9b2a1,0x8d9a9a,0xc4a78a,0xb6a0a0,0x9caaad];
+const buildingObstacles=[];
 function makeBuilding(x,z,w,d,floors,index,kind="residencial"){
  const h=floors*3.15,wall=new THREE.MeshStandardMaterial({color:facadeColors[index%facadeColors.length],roughness:.93});
+ buildingObstacles.push({x,z,halfW:w/2+.65,halfD:d/2+.65});
  const front=z+d/2+.08,base=.12;
  cityBox(w,h,d,wall,x,base+h/2,z);
  // Base plinth, cornice and a roof with a raised parapet.
@@ -247,6 +249,13 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  let nextX=THREE.MathUtils.clamp(player.position.x+horizontalVelocity.x*dt,-88,88);
  let nextZ=THREE.MathUtils.clamp(player.position.z+horizontalVelocity.y*dt,-88,88);
  for(const obstacle of treeObstacles){const dx=nextX-obstacle.x,dz=nextZ-obstacle.z,min=playerRadius+obstacle.radius,d=Math.hypot(dx,dz);if(d<min&&d>.0001){nextX=obstacle.x+dx/d*min;nextZ=obstacle.z+dz/d*min;}}
+ for(const obstacle of buildingObstacles){
+  const nearestX=THREE.MathUtils.clamp(nextX,obstacle.x-obstacle.halfW,obstacle.x+obstacle.halfW);
+  const nearestZ=THREE.MathUtils.clamp(nextZ,obstacle.z-obstacle.halfD,obstacle.z+obstacle.halfD);
+  const dx=nextX-nearestX,dz=nextZ-nearestZ,d=Math.hypot(dx,dz);
+  if(d<playerRadius&&d>.0001){nextX=nearestX+dx/d*playerRadius;nextZ=nearestZ+dz/d*playerRadius;}
+  else if(d<=.0001){const pushX=playerRadius-Math.abs(nextX-obstacle.x-obstacle.halfW),pushZ=playerRadius-Math.abs(nextZ-obstacle.z-obstacle.halfD);if(pushX<pushZ)nextX+=nextX<obstacle.x?-pushX:pushX;else nextZ+=nextZ<obstacle.z?-pushZ:pushZ;}
+ }
  player.position.x=nextX;player.position.z=nextZ;
  const groundY=heightAt(player.position.x,player.position.z);
  verticalVelocity-=gravity*dt;player.position.y+=verticalVelocity*dt;
