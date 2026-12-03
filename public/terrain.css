@@ -15,3 +15,18 @@
  .hud-brand span{font-size:7px}
  .hud-right button{padding:6px;font-size:7px}
 }
+
+/* Controles mobile estilo joystick fixo + câmera livre */
+#move-stick{display:block;position:absolute;left:clamp(24px,7vw,76px);bottom:clamp(22px,7vh,58px);width:118px;height:118px;border:1px solid #e4d3a877;border-radius:50%;background:radial-gradient(circle,#263a2a66,#07150d55);pointer-events:none;transform:none;opacity:.88}
+#move-stick-knob{width:52px;height:52px;border:1px solid #f2dfb8cc;background:#d8c28b55;box-shadow:0 2px 12px #0008}
+#action-controls{display:none;position:absolute;right:clamp(18px,5vw,58px);bottom:clamp(18px,5vh,42px);align-items:flex-end;gap:14px;z-index:4}
+#action-controls button{border:1px solid #e4d3a899;border-radius:50%;background:#07150dcc;color:#fff0c9;box-shadow:0 3px 12px #0007;touch-action:none;user-select:none;-webkit-user-select:none}
+#jump{position:static;display:block;width:72px;height:72px;font-size:11px}
+#sprint{width:58px;height:58px;font-size:9px;letter-spacing:.05em}
+@media(max-width:900px) and (orientation:landscape){
+ #move-stick{display:block}
+ #action-controls{display:flex}
+ #hint{bottom:7px;left:50%;font-size:7px;max-width:38%;white-space:normal}
+}
+@media(max-width:700px){#move-stick{display:block}#action-controls{display:flex}#jump{display:block}}
+@media (orientation:portrait) and (max-width:900px){#action-controls{visibility:hidden}#move-stick{visibility:hidden}}
