@@ -62,18 +62,18 @@ export function createMilitaryBase(scene){
   box(23,.35,14,frame,-25,8.25,-28,false);
   box(16,5.5,11,brickWall,-25,10.95,-28,true);
   // Four-sided hipped roof with a visible ridge silhouette, like the reference building.
-  const towerRoof=new THREE.Mesh(new THREE.ConeGeometry(10.2,3.4,4),roof);
-  towerRoof.rotation.y=Math.PI/4;towerRoof.position.set(-43,15.35,-14);towerRoof.castShadow=true;towerRoof.receiveShadow=true;group.add(towerRoof);
+  const towerRoof=new THREE.Mesh(new THREE.ConeGeometry(9.1,3.4,4),roof);
+  towerRoof.rotation.y=Math.PI/4;towerRoof.position.set(-25,15.35,-28);towerRoof.castShadow=true;towerRoof.receiveShadow=true;group.add(towerRoof);
   // Tower windows and a central emblem.
   for(const x of [-29,-25,-21]){
-    box(1.45,2.35,.14,glass,x,11.0,-8.38,false);
-    box(1.65,.12,.22,frame,x,9.78,-8.3,false);
+    box(1.45,2.35,.14,glass,x,11.0,-22.38,false);
+    box(1.65,.12,.22,frame,x,9.78,-22.3,false);
   }
   box(2.2,1.25,.18,gold,-25,13.15,-22.28,false);
   for(const x of [-33,-29,-21,-17]){
-    box(2.25,2.1,.16,frame,x,4.5,-7.38,false);
-    box(1.92,1.76,.12,glass,x,4.5,-7.27,false);
-    box(2.35,.12,.2,frame,x,3.38,-7.24,false);
+    box(2.25,2.1,.16,frame,x,4.5,-21.38,false);
+    box(1.92,1.76,.12,glass,x,4.5,-21.27,false);
+    box(2.35,.12,.2,frame,x,3.38,-21.24,false);
   }
   box(3.2,3.2,.18,frame,-25,1.85,-21.32,false);
   box(2.82,2.82,.12,glass,-25,1.85,-21.19,false);
