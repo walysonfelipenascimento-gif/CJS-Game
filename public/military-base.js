@@ -14,10 +14,8 @@ export function createMilitaryBase(scene){
   // One continuous concrete campus apron: no stacked terrain slabs or disconnected pads.
   slab(82,116,concrete,-43,-40,-.10);
   // A single broad asphalt avenue runs through the entry and into the open forecourt.
-  slab(60,92,asphalt,-43,-39,.035);
-  // The gate apron remains level and connected to the avenue; pedestrian paving stays at its edges.
-  slab(11,34,concrete,-77,-1,.045);
-  slab(11,34,concrete,-9,-1,.045);
+  slab(60,24,asphalt,-43,1,.035);
+  // Beyond the checkpoint, the same concrete ground opens into a broad, uninterrupted forecourt.
   const laneYellow=mat(0xf0c43d),laneWhite=mat(0xf4f0df),laneBlack=mat(0x202b29);
   // Two civilian lanes: paired solid yellow edge lines and dashed white lane separators.
   for(const x of [-65,-59,-53,-47]){
@@ -71,8 +69,8 @@ export function createMilitaryBase(scene){
     box(.22,.22,.22,laneBlack,x+4.25,1.95,z,false);
   }
   boomGate(-63,5.8);boomGate(-51,5.8);boomGate(-27,5.8);
-  // Separate pedestrian turnstile approach, visually distinct from the vehicle lanes.
-  for(const x of [-12,-8]){box(.18,1.25,.18,laneBlack,x,.68,5,false);box(1.8,.08,.12,gold,x-.9,1.28,5,false);}
+  // Pedestrian access is placed outside the vehicle carriageway on the eastern concrete edge.
+  for(const x of [-8,-4]){box(.18,1.25,.18,laneBlack,x,.68,5,false);box(1.8,.08,.12,gold,x-.9,1.28,5,false);}
   // Modern lane signal heads mounted above the approach.
   function laneSignal(x,z,state){
     box(.16,2.7,.16,laneBlack,x,1.35,z,false);
@@ -159,18 +157,9 @@ export function createMilitaryBase(scene){
     box(5.65,.16,5.25,frame,x,3.78,z,false);
     box(2.4,.14,.28,gold,x,4.1,z+2.5,false);
   }
-  guardhouse(-66,3.4);guardhouse(-20,3.4);
-  // The forecourt is an extension of the same paved avenue, not a separate overlapping island.
-  // Keep the centre open; buildings and training areas sit beyond the circulation corridor.
-  slab(60,24,concrete,-43,-23,.065);
-  // A broad internal spine continues from the forecourt toward the campus buildings.
-  slab(12,58,asphalt,-43,-64,.075);
-  slab(54,8,asphalt,-43,-50,.075);
-  // Raised pale curbs frame the avenue without cutting across its surface.
-  for(const x of [-50,-36])box(.22,.18,58,frame,x,.16,-64,false);
-  for(let z=-39;z>=-88;z-=8){
-    box(.16,.028,3.4,white,-43,.18,z,false);
-  }
+  guardhouse(-79,3.4);guardhouse(-7,3.4);
+  // Large, uninterrupted concrete forecourt: the entry avenue opens into this plaza.
+  // No extra slab is laid over the campus floor; buildings are arranged around the open space.
   // Buildings grouped beyond the open forecourt.
   function building(x,z,w,d,h,wall,roof=deep){
     box(w,h,d,wall,x,h/2+.12,z,true);
@@ -192,15 +181,15 @@ export function createMilitaryBase(scene){
   const storage=building(-12,-89,14,12,4,green);
   // Garage doors and a few stylized parked service vehicles (decorative only).
   for(const x of [-46,-39,-32])box(5,.12,.16,white,x,2.2,-82.85,false);
-  // Physical training ground relocated to the far side of the campus spine.
+  // Training area sits to the western side of the open forecourt, clear of the main avenue.
   const trainingSurface=mat(0x777c70);
-  slab(48,24,trainingSurface,-68,-50,.09);
-  for(let x=-89;x<=-47;x+=10)box(.12,.025,22,white,x,.19,-50,false);
-  for(let z of [-61,-39])box(46,.025,.12,white,-68,.19,z,false);
+  slab(28,24,trainingSurface,-69,-48,.02);
+  for(let x=-81;x<=-57;x+=8)box(.12,.025,22,white,x,.12,-48,false);
+  for(let z of [-59,-37])box(26,.025,.12,white,-69,.12,z,false);
   const obstacleMat=mat(0x4b5b45);
-  for(const x of [-84,-72,-60,-48]){
-    box(1.2,1.2,1.2,obstacleMat,x,.9,-50,true);
-    box(3,.18,.18,gold,x,1.65,-50,false);
+  for(const x of [-79,-71,-63,-55]){
+    box(1.2,1.2,1.2,obstacleMat,x,.9,-48,true);
+    box(2.4,.18,.18,gold,x,1.65,-48,false);
   }
   // Parade flagpoles and campus lighting.
   for(const x of [-75,-11]){
