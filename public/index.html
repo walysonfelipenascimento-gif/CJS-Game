@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07100c">
+  <meta name="description" content="EXÉRCITO BRASILEIRO — experiência interativa.">
+  <title>EXÉRCITO BRASILEIRO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="intro" id="intro" aria-label="Abertura do jogo Exército Brasileiro">
+    <div class="forest" aria-hidden="true">
+      <div class="forest-image"></div>
+      <div class="mist mist-one"></div><div class="mist mist-two"></div>
+      <div class="tree-line tree-back"></div><div class="tree-line tree-front"></div>
+      <div class="vignette"></div>
+    </div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="topline"><span class="top-mark"></span><span>EXPERIÊNCIA INTERATIVA</span><span class="top-mark"></span></div>
+
+    <section class="seal-stage" id="sealStage">
+      <div class="seal-halo"></div>
+      <div class="seal" id="seal" aria-label="Emblema ilustrativo E.B.">
+        <svg viewBox="0 0 240 260" role="img" aria-label="Emblema E.B.">
+          <defs>
+            <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0bd"/><stop offset=".45" stop-color="#c9a65d"/><stop offset="1" stop-color="#80612f"/></linearGradient>
+            <linearGradient id="green" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#365d3c"/><stop offset="1" stop-color="#10291d"/></linearGradient>
+          </defs>
+          <path d="M120 12 211 48 198 158 120 235 42 158 29 48Z" fill="#09140e" stroke="url(#gold)" stroke-width="5"/>
+          <path d="M120 27 194 56 183 149 120 211 57 149 46 56Z" fill="url(#green)" stroke="#e4c982" stroke-width="2"/>
+          <path d="M120 43 132 79 170 79 139 101 151 138 120 116 89 138 101 101 70 79 108 79Z" fill="url(#gold)" stroke="#f7e7b5" stroke-width="1.5"/>
+          <circle cx="120" cy="94" r="15" fill="#173c2a" stroke="#f0d58f" stroke-width="2"/>
+          <text x="120" y="169" text-anchor="middle" fill="#fff0c5" font-family="Cinzel,serif" font-size="29" font-weight="800" letter-spacing="3">E.B.</text>
+          <path d="M72 184 Q120 214 168 184" fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="120" cy="16" r="4" fill="#f4dfaa"/>
+        </svg>
+      </div>
+      <p class="seal-caption">BRASIL</p>
+    </section>
+
+    <div class="opening-doors" aria-hidden="true"><div class="door door-left"></div><div class="door door-right"></div></div>
+    <section class="title-stage" id="titleStage">
+      <p class="eyebrow">HONRA • CORAGEM • COMPROMISSO</p>
+      <h1>EXÉRCITO<br><span>BRASILEIRO</span></h1>
+      <div class="title-rule"><i></i><b> E.B. </b><i></i></div>
+      <p class="subline">UMA NOVA MISSÃO COMEÇA AQUI</p>
+      <button class="start-button" id="startButton" type="button"><span>INICIAR</span><b aria-hidden="true">→</b></button>
+      <p class="footnote">PREPARE-SE PARA EXPLORAR</p>
+    </section>
+
+    <div class="sound-control"><button id="soundButton" type="button" aria-pressed="true"><span class="sound-bars"><i></i><i></i><i></i><i></i></span><span id="soundLabel">ÁUDIO ATIVADO</span></button></div>
+    <div class="loading-label" id="loadingLabel">CARREGANDO EXPERIÊNCIA <span>•••</span></div>
+  </main>
+  <audio id="anthem" preload="auto" src="./assets/hino-exercito.mp3"></audio>
+  <audio id="ambience" preload="auto" loop src="./assets/ambiente-floresta.mp3"></audio>
+  <script src="./opening.js"></script>
+</body>
+</html>
