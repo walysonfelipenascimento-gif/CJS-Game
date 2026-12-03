@@ -1,0 +1,11 @@
+{
+  "name": "ExercitoBrasileiro",
+  "tree": {
+    "$className": "DataModel",
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "$path": "src/client"
+      }
+    }
+  }
+}
