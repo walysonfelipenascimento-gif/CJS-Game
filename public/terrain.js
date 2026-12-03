@@ -231,7 +231,7 @@ const keys={};
 addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
-let yaw=0,pitch=-.08,lastX=0,lastY=0,cameraPointer=null,movePointer=null;
+let yaw=Math.PI/2,pitch=-.08,lastX=0,lastY=0,cameraPointer=null,movePointer=null;
 const isTouch=matchMedia('(pointer:coarse)').matches;
 const stick=document.querySelector('#move-stick'),stickKnob=document.querySelector('#move-stick-knob');
 const stickVector={x:0,y:0};
