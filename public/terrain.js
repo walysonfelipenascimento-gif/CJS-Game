@@ -7,7 +7,8 @@ const loading=document.querySelector('#loading');
 const welcome=document.querySelector('#welcome');
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.setSize(innerWidth,innerHeight);
+renderer.setSize(root.clientWidth||innerWidth,root.clientHeight||innerHeight,false);
+renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;';
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -246,7 +247,7 @@ const jumpButton=document.querySelector('#jump');
 function jump(){if(grounded){verticalVelocity=jumpSpeed;grounded=false;}}
 if(jumpButton)jumpButton.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
 const clock=new THREE.Clock();let quality=true,frames=0,stamp=performance.now();
-function applyQuality(){const ratio=quality?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,1);renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);renderer.shadowMap.enabled=quality;sun.castShadow=quality;document.querySelector('#quality').textContent='QUALIDADE: '+(quality?'ALTA':'ECONÔMICA');}
+function applyQuality(){const ratio=quality?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,1);renderer.setPixelRatio(ratio);renderer.setSize(root.clientWidth||innerWidth,root.clientHeight||innerHeight,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';renderer.shadowMap.enabled=quality;sun.castShadow=quality;document.querySelector('#quality').textContent='QUALIDADE: '+(quality?'ALTA':'ECONÔMICA');}
 document.querySelector('#quality').addEventListener('click',()=>{quality=!quality;applyQuality();});
 
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
@@ -282,9 +283,11 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const target=new THREE.Vector3(player.position.x,player.position.y+1.45,player.position.z);
  camera.lookAt(target);camera.rotateX(pitch*.45);
  renderer.render(scene,camera);frames++;if(performance.now()-stamp>1000){document.querySelector('#fps').textContent=frames+' FPS';frames=0;stamp=performance.now();}}
-function resizeGame(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);}
-addEventListener('resize',resizeGame);
-screen.orientation?.addEventListener?.('change',resizeGame);
+function resizeGame(){const width=Math.max(1,root.clientWidth||document.documentElement.clientWidth||innerWidth);const height=Math.max(1,root.clientHeight||document.documentElement.clientHeight||innerHeight);camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';}
+addEventListener('resize',resizeGame,{passive:true});
+addEventListener('orientationchange',()=>setTimeout(resizeGame,120),{passive:true});
+screen.orientation?.addEventListener?.('change',()=>setTimeout(resizeGame,120));
+window.visualViewport?.addEventListener?.('resize',resizeGame,{passive:true});
 
 if(welcome){const resume=welcome.querySelector('#resume');if(resume)resume.addEventListener('click',()=>{welcome.style.display='none';});}
 animate();
