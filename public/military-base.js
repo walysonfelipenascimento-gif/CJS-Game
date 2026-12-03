@@ -20,7 +20,8 @@ export function createMilitaryBase(scene){
   const laneYellow=mat(0xf0c43d),laneWhite=mat(0xf4f0df),laneBlack=mat(0x202b29);
   // Two civilian lanes: paired solid yellow edge lines and dashed white lane separators.
   for(const x of [-65,-59,-53,-47]){
-    box(.16,.035,19,laneYellow,x,.25,3,false);
+    box(.13,.04,19,laneYellow,x-.18,.25,3,false);
+    box(.13,.04,19,laneYellow,x+.18,.25,3,false);
   }
   for(const x of [-56]){
     for(let z=-5;z<=12;z+=5)box(.16,.04,2.8,laneWhite,x,.26,z,false);
@@ -141,16 +142,6 @@ export function createMilitaryBase(scene){
     box(1.15,2.2,.16,deep,x-1.85,1.25,z+2.5,false);
   }
   guardhouse(-66,3.4);guardhouse(-20,3.4);
-  // Concrete vehicle barriers and painted yellow checkpoint markings.
-  const barrierMat=mat(0xd0d0c7),yellow=mat(0xe2bd38);
-  function roadBarrier(x,z){
-    const shape=new THREE.Shape();shape.moveTo(-1.8,0);shape.lineTo(1.8,0);shape.lineTo(1.35,1.05);shape.lineTo(-1.35,1.05);shape.closePath();
-    const geometry=new THREE.ExtrudeGeometry(shape,{depth:.8,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.06,bevelThickness:.06});
-    const barrier=new THREE.Mesh(geometry,barrierMat);barrier.position.set(x,.18,z-.4);barrier.castShadow=true;barrier.receiveShadow=true;group.add(barrier);
-  }
-  roadBarrier(-66,10);roadBarrier(-48,10);roadBarrier(-30,10);
-  for(let x=-72;x<=-14;x+=2.2)box(1.55,.035,.22,yellow,x,.27,12,false);
-  for(const x of [-65,-45,-25])box(.18,.035,7,yellow,x,.27,6,false);
   // A separate military vehicle lane stays broad and visually unobstructed.
   // Open arrival plaza immediately after the gate, kept clear for circulation.
   slab(68,24,concrete,-43,-23,.1);
