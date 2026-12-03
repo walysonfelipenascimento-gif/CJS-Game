@@ -43,9 +43,11 @@ const trunkMat=new THREE.MeshStandardMaterial({color:0x493a29,roughness:1});
 const crownGeo=new THREE.SphereGeometry(1,7,6);
 const leafMats=[0x24442b,0x315735,0x3d6137,0x1b3828].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
 const trees=new THREE.Group();scene.add(trees);
+const treeObstacles=[];
 for(let i=0;i<145;i++){
  let x=(rand()-.5)*175,z=(rand()-.5)*175;if(Math.hypot(x,z)<13){x+=x<0?-18:18;z+=z<0?-15:15;}
  const y=heightAt(x,z),h=5+rand()*8;
+ treeObstacles.push({x,z,radius:1.05});
  const trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.set(x,y+h/2,z);trunk.scale.set(.65+rand()*.7,h/7,.65+rand()*.7);trunk.castShadow=true;trees.add(trunk);
  for(let j=0;j<4;j++){const crown=new THREE.Mesh(crownGeo,leafMats[Math.floor(rand()*leafMats.length)]);crown.position.set(x+(rand()-.5)*4,y+h*.72+(rand()-.5)*3,z+(rand()-.5)*4);const r=2.4+rand()*3.4;crown.scale.set(r*.95,r*.62,r);crown.castShadow=true;trees.add(crown);}
 }
@@ -83,6 +85,12 @@ const rightLeg=new THREE.Group();rightLeg.position.set(.21,1.02,0);player.add(ri
 part(rightLeg,new THREE.CylinderGeometry(.14,.12,.68,8),uniform,0,-.34,0);
 part(rightLeg,new THREE.BoxGeometry(.25,.15,.39),bootMat,0,-.72,-.08);
 player.position.set(0,heightAt(0,12),12);
+let verticalVelocity=0;
+let grounded=true;
+const gravity=22;
+const jumpSpeed=7.2;
+const playerRadius=.42;
+let horizontalVelocity=new THREE.Vector2();
 const followTarget=new THREE.Vector3();
 const cameraOffset=new THREE.Vector3();
 
@@ -90,7 +98,10 @@ const cameraOffset=new THREE.Vector3();
 const farMat=new THREE.MeshStandardMaterial({color:0x1d3426,roughness:1});
 for(let i=0;i<90;i++){const x=(rand()-.5)*220,z=-75-rand()*55;const t=new THREE.Mesh(new THREE.ConeGeometry(3+rand()*3,12+rand()*13,7),farMat);t.position.set(x,heightAt(x,z)+6,z);scene.add(t);}
 
-const keys={};addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
+const keys={};
+addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
+addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 let yaw=0,pitch=-.08,dragging=false,lastX=0,lastY=0,lookMode=false;
 const isTouch=matchMedia('(pointer:coarse)').matches;
 renderer.domElement.addEventListener('click',()=>{if(!isTouch&&welcome.style.display==='none')renderer.domElement.requestPointerLock?.();});
@@ -99,10 +110,38 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(!isTouch||lookMode){dr
 renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch-=dy*.003;pitch=Math.max(-1.05,Math.min(1.05,pitch));});
 renderer.domElement.addEventListener('pointerup',()=>dragging=false);
 document.querySelector('#look-toggle').addEventListener('click',()=>{lookMode=!lookMode;document.querySelector('#look-toggle').textContent=lookMode?'OLHANDO':'OLHAR';});
-document.querySelectorAll('[data-move]').forEach(b=>{const k={forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD'}[b.dataset.move];b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));});
+document.querySelectorAll('[data-move]').forEach(b=>{const k={forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD'}[b.dataset.move];b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture?.(e.pointerId);});['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));});
+const jumpButton=document.querySelector('#jump');
+function jump(){if(grounded){verticalVelocity=jumpSpeed;grounded=false;}}
+if(jumpButton)jumpButton.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
 const clock=new THREE.Clock();let quality=true,frames=0,stamp=performance.now();
 document.querySelector('#quality').addEventListener('click',()=>{quality=!quality;renderer.setPixelRatio(Math.min(devicePixelRatio,quality?1.65:1));sun.castShadow=quality;document.querySelector('#quality').textContent='QUALIDADE: '+(quality?'ALTA':'ECONÔMICA');});
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);const moving=forward!==0||side!==0;const speed=7.2*dt;player.position.x+=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed;player.position.z+=(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed;player.position.x=THREE.MathUtils.clamp(player.position.x,-86,86);player.position.z=THREE.MathUtils.clamp(player.position.z,-86,86);player.position.y=heightAt(player.position.x,player.position.z);if(moving){player.rotation.y=Math.atan2(-Math.sin(yaw)*forward+Math.cos(yaw)*side,-Math.cos(yaw)*forward-Math.sin(yaw)*side);const swing=Math.sin(performance.now()*.012)*.55;leftLeg.rotation.x=swing;rightLeg.rotation.x=-swing;leftArm.rotation.x=-swing*.7;rightArm.rotation.x=swing*.7;}else{leftLeg.rotation.x*=.8;rightLeg.rotation.x*=.8;leftArm.rotation.x*=.8;rightArm.rotation.x*=.8;}const lookYaw=yaw;cameraOffset.set(Math.sin(lookYaw)*7,4.1,Math.cos(lookYaw)*7);followTarget.set(player.position.x+cameraOffset.x,player.position.y+cameraOffset.y,player.position.z+cameraOffset.z);camera.position.lerp(followTarget,1-Math.pow(.001,dt));const target=new THREE.Vector3(player.position.x,player.position.y+1.45,player.position.z);camera.lookAt(target);camera.rotateX(pitch*.45);renderer.render(scene,camera);frames++;if(performance.now()-stamp>1000){document.querySelector('#fps').textContent=frames+' FPS';frames=0;stamp=performance.now();}}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
+ const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+ const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+ const moving=forward!==0||side!==0;
+ if(keys.Space)jump();
+ let inputX=(-Math.sin(yaw)*forward+Math.cos(yaw)*side);
+ let inputZ=(-Math.cos(yaw)*forward-Math.sin(yaw)*side);
+ const inputLength=Math.hypot(inputX,inputZ);if(inputLength>1){inputX/=inputLength;inputZ/=inputLength;}
+ const maxSpeed=4.6,acceleration=moving?16:21;
+ horizontalVelocity.x=THREE.MathUtils.damp(horizontalVelocity.x,inputX*maxSpeed,acceleration,dt);
+ horizontalVelocity.y=THREE.MathUtils.damp(horizontalVelocity.y,inputZ*maxSpeed,acceleration,dt);
+ let nextX=THREE.MathUtils.clamp(player.position.x+horizontalVelocity.x*dt,-88,88);
+ let nextZ=THREE.MathUtils.clamp(player.position.z+horizontalVelocity.y*dt,-88,88);
+ for(const obstacle of treeObstacles){const dx=nextX-obstacle.x,dz=nextZ-obstacle.z,min=playerRadius+obstacle.radius,d=Math.hypot(dx,dz);if(d<min&&d>.0001){nextX=obstacle.x+dx/d*min;nextZ=obstacle.z+dz/d*min;}}
+ player.position.x=nextX;player.position.z=nextZ;
+ const groundY=heightAt(player.position.x,player.position.z);
+ verticalVelocity-=gravity*dt;player.position.y+=verticalVelocity*dt;
+ if(player.position.y<=groundY){player.position.y=groundY;verticalVelocity=0;grounded=true;}else grounded=false;
+ if(moving){player.rotation.y=Math.atan2(inputX,-inputZ);const swing=grounded?Math.sin(performance.now()*.010)*.48:0;leftLeg.rotation.x=swing;rightLeg.rotation.x=-swing;leftArm.rotation.x=-swing*.65;rightArm.rotation.x=swing*.65;}
+ else{leftLeg.rotation.x=THREE.MathUtils.damp(leftLeg.rotation.x,0,10,dt);rightLeg.rotation.x=THREE.MathUtils.damp(rightLeg.rotation.x,0,10,dt);leftArm.rotation.x=THREE.MathUtils.damp(leftArm.rotation.x,0,10,dt);rightArm.rotation.x=THREE.MathUtils.damp(rightArm.rotation.x,0,10,dt);}
+ cameraOffset.set(Math.sin(yaw)*7,4.1,Math.cos(yaw)*7);
+ followTarget.set(player.position.x+cameraOffset.x,player.position.y+cameraOffset.y,player.position.z+cameraOffset.z);
+ camera.position.lerp(followTarget,1-Math.pow(.001,dt));
+ const target=new THREE.Vector3(player.position.x,player.position.y+1.45,player.position.z);
+ camera.lookAt(target);camera.rotateX(pitch*.45);
+ renderer.render(scene,camera);frames++;if(performance.now()-stamp>1000){document.querySelector('#fps').textContent=frames+' FPS';frames=0;stamp=performance.now();}}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 document.querySelector('#resume').addEventListener('click',()=>{welcome.style.display='none';});
 animate();
