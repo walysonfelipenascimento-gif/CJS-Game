@@ -136,15 +136,16 @@ export function createMilitaryBase(scene) {
 
   // ── SITE FLOOR: one continuous campus apron, not stacked floating pads.
   addSlab(86, 120, M.concrete, -43, -39, .015, 'Praça interna contínua');
-  addSlab(60, 25, M.asphalt, -43, 1.5, .075, 'Avenida de aproximação');
-  addSlab(60, 18, M.concrete, -43, -20, .035, 'Faixa de transição em concreto');
+  // A pista interna começa depois do pórtico e segue para a praça; o encontro com a avenida da cidade fica no mesmo nível.
+  addSlab(60, 36, M.asphalt, -43, -18, .13, 'Avenida interna da portaria');
 
   // Sidewalks and curbs connect to the town boulevard at the same ground datum.
-  addSlab(3.2, 120, M.concrete, -75.2, -39, .065, 'Calçada oeste');
-  addSlab(3.2, 120, M.concrete, -10.8, -39, .065, 'Calçada leste');
-  addBox(.22, .2, 120, M.concreteDark, -73.5, .09, -39, false);
-  addBox(.22, .2, 120, M.concreteDark, -12.5, .09, -39, false);
-  addSlab(60, 5, M.concrete, -43, 14.8, .06, 'Passeio de chegada');
+  addSlab(3.2, 120, M.concrete, -75.2, -39, .12, 'Calçada oeste contínua');
+  addSlab(3.2, 120, M.concrete, -10.8, -39, .12, 'Calçada leste contínua');
+  // Meio-fios somente na parte interna, evitando duplicar os meios-fios da avenida urbana.
+  addBox(.22, .16, 90, M.concreteDark, -73.5, .08, -54, false);
+  addBox(.22, .16, 90, M.concreteDark, -12.5, .08, -54, false);
+  addSlab(60, 5, M.concrete, -43, 14.8, .12, 'Passeio de chegada');
 
   // Boulevard paint: paired yellow lines, white lane guides and a full zebra crossing.
   for (const x of [-69, -63, -57, -51]) {
@@ -254,12 +255,23 @@ export function createMilitaryBase(scene) {
   wayfindingSign(-77, 20, 'ENTRADA', 'EXÉRCITO BRASILEIRO');
   wayfindingSign(-9, 20, 'ACESSO', 'ÁREA INTERNA');
 
-  // Pedestrian route on the eastern sidewalk, separated visually from the road surface.
-  addSlab(5.2, 24, M.concrete, -7.8, 7.5, .085, 'Passeio de pedestres');
-  for (const z of [-2, 2, 6, 10, 14]) {
-    addBox(.18, 1.15, .18, M.metal, -9.8, .65, z, false);
-    addBox(.18, 1.15, .18, M.metal, -5.8, .65, z, false);
+  // Fila única de acesso: faixa própria, marcas individuais no piso e balizadores alinhados.
+  // Cada retângulo representa a posição de uma pessoa, sem objetos suspensos ou sobrepostos.
+  const queueX = -29.5;
+  addLine(queueX - 1.05, -4, queueX - 1.05, -27, .10, M.yellow, .16);
+  addLine(queueX + 1.05, -4, queueX + 1.05, -27, .10, M.yellow, .16);
+  for (let i = 0; i < 8; i++) {
+    const z = -5.5 - i * 2.65;
+    addBox(1.05, .035, 1.45, M.white, queueX, .17, z, false, `Posição ${i + 1} da fila única`);
+    addBox(.10, .04, .10, M.yellow, queueX, .20, z - .78, false);
   }
+  // Placa de orientação voltada para quem chega à entrada.
+  addBox(.14, 1.9, .14, M.metal, queueX, .95, -29.5, false);
+  addBox(3.8, .85, .14, M.green, queueX, 2.0, -29.5, false);
+  const queueSign = new THREE.Mesh(new THREE.PlaneGeometry(3.55, .65), new THREE.MeshBasicMaterial({
+    map: addSignTexture('FILA ÚNICA', 'AGUARDE SUA VEZ', 768, 256), toneMapped: false
+  }));
+  queueSign.position.set(queueX, 2.0, -29.40); site.add(queueSign);
 
   // ── OPEN FORECOURT: buildings set back from the central plaza and boulevard.
   function campusBuilding(x, z, w, d, h, wallMat, title) {
