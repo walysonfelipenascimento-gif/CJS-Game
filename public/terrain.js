@@ -143,7 +143,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  camera.lookAt(target);camera.rotateX(pitch*.45);
  renderer.render(scene,camera);frames++;if(performance.now()-stamp>1000){document.querySelector('#fps').textContent=frames+' FPS';frames=0;stamp=performance.now();}}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-document.querySelector('#resume').addEventListener('click',()=>{welcome.style.display='none';});
+if(welcome){const resume=welcome.querySelector('#resume');if(resume)resume.addEventListener('click',()=>{welcome.style.display='none';});}
 animate();
 setTimeout(()=>loading.classList.add('done'),900);
 setTimeout(()=>loading.remove(),1800);
