@@ -136,7 +136,7 @@ function makeBuilding(x,z,w,d,floors,index,kind="residencial"){
  }
  // Small entrance steps and a path to the sidewalk.
  cityBox(2.3,.16,1.2,concrete,x,base+.08,front+.62,false);
- cityBox(1.4,.08,3.1,sidewalk,x,base+.04,front+2.55,false);
+ cityBox(1.4,.08,1.2,sidewalk,x,base+.04,front+1.65,false);
 }
 // Two organized rows of buildings inside each of the four blocks.
 const lots=[
