@@ -22,7 +22,13 @@ const hemi=new THREE.HemisphereLight(0xd9e9ef,0x263a20,1.65);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe6b5,3.1);sun.position.set(-55,85,-35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;scene.add(sun);
 const fill=new THREE.DirectionalLight(0x9fc4d0,.65);fill.position.set(45,28,35);scene.add(fill);
 
-function heightAt(x,z){return Math.sin(x*.075)*1.5+Math.cos(z*.065)*1.15+Math.sin((x+z)*.035)*2.2+Math.cos(x*.018-z*.027)*2.4;}
+function heightAt(x,z){
+ const natural=Math.sin(x*.075)*1.5+Math.cos(z*.065)*1.15+Math.sin((x+z)*.035)*2.2+Math.cos(x*.018-z*.027)*2.4;
+ // A level town plateau with a gradual transition into the surrounding hills.
+ const edge=Math.min(x-1,79-x,z+84,10-z);
+ const t=THREE.MathUtils.smoothstep(edge,-10,7);
+ return THREE.MathUtils.lerp(natural,0,t);
+}
 const terrainGeo=new THREE.PlaneGeometry(190,190,150,150);terrainGeo.rotateX(-Math.PI/2);
 const pos=terrainGeo.attributes.position;
 for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,heightAt(x,z));}
@@ -59,86 +65,112 @@ const fernMat=new THREE.MeshStandardMaterial({color:0x38633b,side:THREE.DoubleSi
 for(let i=0;i<180;i++){const x=(rand()-.5)*170,z=(rand()-.5)*170;if(x>4&&x<76&&z>-76&&z<6)continue;const f=new THREE.Mesh(fernGeo,fernMat);f.position.set(x,heightAt(x,z),z);f.rotation.y=rand()*6.28;f.scale.setScalar(.6+rand()*.9);scene.add(f);}
 
 
-// Detailed procedural town district: paved streets, sidewalks, buildings and street furniture.
+// Structured town district: one street grid, four blocks, consistent lots and a central civic square.
 const city=new THREE.Group();scene.add(city);
 const asphalt=new THREE.MeshStandardMaterial({color:0x343a3b,roughness:.96});
-const sidewalk=new THREE.MeshStandardMaterial({color:0xaaa99d,roughness:1});
+const sidewalk=new THREE.MeshStandardMaterial({color:0xb9b7aa,roughness:1});
 const curbMat=new THREE.MeshStandardMaterial({color:0x777b75,roughness:1});
 const concrete=new THREE.MeshStandardMaterial({color:0xc6c0ad,roughness:.95});
-const glass=new THREE.MeshStandardMaterial({color:0x263f4b,metalness:.28,roughness:.22});
-const windowLight=new THREE.MeshStandardMaterial({color:0xe7c98b,emissive:0x74552a,emissiveIntensity:.24});
-const roofMat=new THREE.MeshStandardMaterial({color:0x45494a,roughness:1});
-const trim=new THREE.MeshStandardMaterial({color:0xeee5d1,roughness:.9});
-const signMat=new THREE.MeshStandardMaterial({color:0x345b4c,roughness:.8});
+const glass=new THREE.MeshStandardMaterial({color:0x263f4b,metalness:.2,roughness:.2});
+const litGlass=new THREE.MeshStandardMaterial({color:0xc6b58b,emissive:0x6a4c25,emissiveIntensity:.18});
+const roofMat=new THREE.MeshStandardMaterial({color:0x343a3b,roughness:1});
+const trim=new THREE.MeshStandardMaterial({color:0xe8e0ce,roughness:.9});
+const signMat=new THREE.MeshStandardMaterial({color:0x285746,roughness:.8});
+const whiteLine=new THREE.MeshStandardMaterial({color:0xe8e2cf,roughness:1});
+const cityGround=new THREE.MeshStandardMaterial({color:0x777b68,roughness:1});
 function cityBox(w,h,d,mat,x,y,z,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;city.add(m);return m;}
-function road(x,z,w,d){const y=heightAt(x,z)+.10;cityBox(w,.16,d,asphalt,x,y,z,false);}
-// Main avenues and smaller cross streets.
-road(40,-35,9,86);road(40,-8,76,7);road(40,-62,76,7);
-for(const x of [18,62])road(x,-35,6,86);
-for(const x of [12,68]){cityBox(1.2,.22,86,curbMat,x,heightAt(x,-35)+.19,-35,false);}
-for(const z of [-8,-62]){cityBox(76,.2,1.2,curbMat,40,heightAt(40,z)+.2,z,false);}
-for(const x of [12,22,58,68])cityBox(2,.035,78,sidewalk,x,heightAt(x,-35)+.22,-35,false);
-for(const z of [-3,-13,-57,-67])cityBox(72,.035,2,sidewalk,40,heightAt(40,z)+.22,z,false);
-// Dashed lane markings.
-const lineMat=new THREE.MeshStandardMaterial({color:0xe7dfbd,roughness:1});
-for(let z=-75;z<-1;z+=7)cityBox(.16,.025,3.2,lineMat,40,heightAt(40,z)+.20,z,false);
-for(let x=5;x<76;x+=7){cityBox(3.2,.025,.16,lineMat,x,heightAt(x,-8)+.20,-8,false);cityBox(3.2,.025,.16,lineMat,x,heightAt(x,-62)+.20,-62,false);}
-const buildingColors=[0xb7a58b,0xc6c0ae,0x9eaa9b,0xb9b2a1,0x8d9a9a,0xc4a78a];
-function makeBuilding(x,z,w,d,floors,idx){
- const groundY=heightAt(x,z),height=floors*3.25;
- const wallMat=new THREE.MeshStandardMaterial({color:buildingColors[idx%buildingColors.length],roughness:.92});
- cityBox(w,height,d,wallMat,x,groundY+height/2,z);
- cityBox(w+.35,.28,d+.35,concrete,x,groundY+height+.14,z);
- cityBox(w+.65,.35,d+.65,roofMat,x,groundY+height+.42,z);
- // Front façade: framed windows, sills and a visible entrance.
- const front=z+d/2+.035;
+function flatBox(w,h,d,mat,x,y,z,cast=false){return cityBox(w,h,d,mat,x,y,z,cast);}
+// Four clearly bounded urban blocks around a connected 3-by-3 street grid.
+flatBox(76,.12,84,cityGround,40,-.09,-35,false);
+const roadY=.015,walkY=.12;
+for(const x of [8,40,72])flatBox(8,.16,86,asphalt,x,roadY,-35,false);
+for(const z of [-7,-35,-63])flatBox(78,.16,8,asphalt,40,roadY,z,false);
+// Continuous sidewalks and raised curbs follow every street edge.
+for(const x of [2.8,13.2,34.8,45.2,66.8,77.2])flatBox(2.4,.22,86,sidewalk,x,walkY,-35,false);
+for(const z of [-12.2,-1.8,-40.2,-29.8,-68.2,-57.8])flatBox(78,.22,2.4,sidewalk,40,walkY,z,false);
+for(const x of [3.8,12.2,35.8,44.2,67.8,76.2])flatBox(.22,.28,86,curbMat,x,.14,-35,false);
+for(const z of [-11.2,-2.8,-39.2,-30.8,-67.2,-58.8])flatBox(78,.28,.22,curbMat,40,.14,z,false);
+// Lane markings and zebra crossings make intersections readable.
+for(const z of [-78,-70,-54,-46,-26,-18,-2])flatBox(.16,.025,3.2,whiteLine,40,.105,z,false);
+for(const x of [5,17,29,51,63,75])for(const z of [-7,-35,-63])flatBox(3.4,.025,.16,whiteLine,x,.105,z,false);
+for(const cross of [-7,-35,-63]){
+ for(let i=0;i<6;i++){flatBox(1.05,.035,5.6,whiteLine,3.2+i*1.45,.12,cross-6,false);flatBox(1.05,.035,5.6,whiteLine,68.5+i*1.45,.12,cross+6,false);}
+}
+// Lot plan: each block has a front building, a second building and a green courtyard.
+const facadeColors=[0xb7a58b,0xc6c0ae,0x9eaa9b,0xb9b2a1,0x8d9a9a,0xc4a78a,0xb6a0a0,0x9caaad];
+function makeBuilding(x,z,w,d,floors,index,kind="residencial"){
+ const h=floors*3.15,wall=new THREE.MeshStandardMaterial({color:facadeColors[index%facadeColors.length],roughness:.93});
+ const front=z+d/2+.08,base=.12;
+ cityBox(w,h,d,wall,x,base+h/2,z);
+ // Base plinth, cornice and a roof with a raised parapet.
+ cityBox(w+.18,.38,d+.18,concrete,x,base+.19,z);
+ cityBox(w+.35,.24,d+.35,trim,x,base+h+.12,z);
+ cityBox(w+.65,.32,d+.65,roofMat,x,base+h+.39,z);
+ cityBox(w+.2,.16,.22,roofMat,x,base+h+.62,z-d/2-.12);
+ // Regular window bays: each floor aligns vertically and has frames, glass and sills.
+ const bays=Math.max(2,Math.floor(w/2.8));
  for(let floor=0;floor<floors;floor++){
-  const wy=groundY+1.05+floor*3.25;
-  for(let col=0;col<Math.max(2,Math.floor(w/2.6));col++){
-   const wx=x-w/2+1.35+col*2.6;if(wx>x+w/2-.8)continue;
-   cityBox(1.25,1.45,.10,trim,wx,wy,front,false);
-   cityBox(1.03,1.22,.12,(rand()>.32?glass:windowLight),wx,wy,front+.07,false);
-   cityBox(1.3,.12,.2,concrete,wx,wy-.78,front+.08,false);
+  const wy=base+1.05+floor*3.15;
+  for(let col=0;col<bays;col++){
+   const wx=x-w/2+1.45+col*((w-2.5)/(bays-1));
+   cityBox(1.28,1.48,.10,trim,wx,wy,front,false);
+   cityBox(1.04,1.22,.12,(index+floor+col)%5===0?litGlass:glass,wx,wy,front+.07,false);
+   cityBox(1.38,.12,.22,concrete,wx,wy-.81,front+.08,false);
+   cityBox(.08,1.42,.16,trim,wx,wy,front+.09,false);
   }
  }
- cityBox(1.35,2.35,.16,signMat,x,groundY+1.2,front+.13,false);
- cityBox(1.05,.14,.08,trim,x,groundY+2.35,front+.23,false);
- // Side windows add depth when the player walks past the block.
- for(let floor=0;floor<floors;floor++)for(let k=0;k<Math.max(1,Math.floor(d/4));k++){
-  const wz=z-d/2+2+k*4;
-  cityBox(.10,1.25,1.45,trim,x+w/2+.04,groundY+1.1+floor*3.25,wz,false);
-  cityBox(.12,1.02,1.2,glass,x+w/2+.11,groundY+1.1+floor*3.25,wz,false);
+ // Entrance and shopfronts are visibly different from upper-floor windows.
+ if(kind==="comercio"){
+  cityBox(2.1,2.35,.18,glass,x,base+1.35,front+.16,false);
+  cityBox(w*.72,.52,.28,signMat,x,base+2.9,front+.18,false);
+  cityBox(w*.78,.16,.62,trim,x,base+2.58,front+.2,false);
+ }else{
+  cityBox(1.15,2.25,.2,signMat,x-w*.28,base+1.28,front+.16,false);
+  cityBox(1.34,.14,.22,trim,x-w*.28,base+2.45,front+.18,false);
  }
- // Small shop sign and awning on selected ground-floor façades.
- if(idx%2===0){cityBox(w*.62,.42,.35,signMat,x,groundY+3.05,front+.2,false);cityBox(w*.68,.12,.55,trim,x,groundY+2.78,front+.24,false);}
+ // Side elevation windows provide depth from the side streets.
+ for(let floor=0;floor<floors;floor++)for(let k=0;k<Math.max(1,Math.floor(d/4));k++){
+  const wz=z-d/2+2.1+k*4.1,wy=base+1.1+floor*3.15;
+  cityBox(.1,1.35,1.5,trim,x+w/2+.04,wy,wz,false);
+  cityBox(.12,1.1,1.22,glass,x+w/2+.11,wy,wz,false);
+ }
+ // Small entrance steps and a path to the sidewalk.
+ cityBox(2.3,.16,1.2,concrete,x,base+.08,front+.62,false);
+ cityBox(1.4,.08,3.1,sidewalk,x,base+.04,front+2.55,false);
 }
-const blocks=[
- [10,-20,10,12,2],[25,-20,12,13,3],[55,-20,13,12,2],[70,-20,10,13,3],
- [10,-48,11,13,3],[25,-48,13,14,2],[55,-48,13,14,3],[70,-48,10,13,2],
- [27,0,12,10,2],[54,0,13,10,2],[27,-76,12,10,3],[54,-76,13,10,2]
+// Two organized rows of buildings inside each of the four blocks.
+const lots=[
+ [24,-20,10,9,2,"comercio"],[24,-28,8,7,2,"residencial"],[56,-20,11,9,3,"comercio"],[56,-28,8,7,2,"residencial"],
+ [24,-48,11,9,3,"residencial"],[24,-56,8,7,2,"comercio"],[56,-48,10,9,2,"residencial"],[56,-56,8,7,3,"comercio"]
 ];
-blocks.forEach((b,i)=>makeBuilding(...b,i));
-// Street lamps with warm lanterns.
-const lampMetal=new THREE.MeshStandardMaterial({color:0x343b38,metalness:.55,roughness:.55});
-const lampGlow=new THREE.MeshStandardMaterial({color:0xffe2a1,emissive:0xffbd63,emissiveIntensity:1.1});
-for(const z of [-70,-52,-34,-16,0])for(const x of [14,66]){
- cityBox(.18,4.8,.18,lampMetal,x,heightAt(x,z)+2.4,z);
- cityBox(1.35,.14,.14,lampMetal,x+.55,heightAt(x,z)+4.65,z);
- cityBox(.48,.3,.42,lampGlow,x+1.05,heightAt(x,z)+4.55,z);
+lots.forEach((b,i)=>makeBuilding(...b,i));
+// Courtyards, planted borders and small parking bays make blocks feel intentional.
+for(const [x,z] of [[16,-22],[32,-22],[48,-22],[64,-22],[16,-50],[32,-50],[48,-50],[64,-50]]){
+ flatBox(5,.12,5,cityGround,x,.13,z,false);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.14,.2,2.2,7),trunkMat);trunk.position.set(x,1.25,z);trunk.castShadow=true;city.add(trunk);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(1,9,7),new THREE.MeshStandardMaterial({color:0x3d6940,roughness:1}));crown.position.set(x,2.9,z);crown.scale.set(1.35,1.2,1.35);crown.castShadow=true;city.add(crown);
 }
-// Trees in small planted squares soften the streetscape.
-const urbanLeaf=new THREE.MeshStandardMaterial({color:0x477247,roughness:1});
-for(const [x,z] of [[7,-7],[73,-7],[7,-63],[73,-63],[7,-35],[73,-35]]){
- const y=heightAt(x,z);cityBox(3,.12,3,curbMat,x,y+.12,z,false);
- const t=new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,2.5,7),trunkMat);t.position.set(x,y+1.35,z);t.castShadow=true;city.add(t);
- const c=new THREE.Mesh(new THREE.SphereGeometry(1,9,7),urbanLeaf);c.position.set(x,y+3.2,z);c.scale.set(1.65,1.35,1.65);c.castShadow=true;city.add(c);
+// Civic square at the centre of town, offset from the traffic lanes.
+flatBox(15,.18,13,sidewalk,40,.16,-22,false);
+flatBox(7,.24,6,concrete,40,.34,-22,false);
+const fountainWater=new THREE.MeshStandardMaterial({color:0x548d9a,metalness:.22,roughness:.2});
+cityBox(4,.16,3.6,fountainWater,40,.55,-22,false);
+cityBox(1.1,.8,1.1,concrete,40,.98,-22,false);
+cityBox(2.1,.12,2.1,fountainWater,40,1.43,-22,false);
+// Street lamps placed in repeating positions along sidewalks.
+const lampMetal=new THREE.MeshStandardMaterial({color:0x343b38,metalness:.5,roughness:.55});
+const lampGlow=new THREE.MeshStandardMaterial({color:0xffe2a1,emissive:0xffbd63,emissiveIntensity:.8});
+for(const z of [-76,-58,-40,-22,-4])for(const x of [14,66]){
+ cityBox(.16,4.5,.16,lampMetal,x,2.37,z);
+ cityBox(1.2,.14,.14,lampMetal,x+.5,4.55,z);
+ cityBox(.42,.28,.38,lampGlow,x+.96,4.48,z);
 }
-// A small public square with a fountain-like centerpiece.
-cityBox(13,.18,10,sidewalk,40,heightAt(40,-35)+.2,-35,false);
-cityBox(4,.45,4,concrete,40,heightAt(40,-35)+.48,-35,false);
-const fountainWater=new THREE.MeshStandardMaterial({color:0x548d9a,metalness:.25,roughness:.2});
-cityBox(2.7,.12,2.7,fountainWater,40,heightAt(40,-35)+.78,-35,false);
-
+// Roadside signs and marked bus-stop bays give the avenue scale.
+for(const z of [-18,-52]){
+ cityBox(.14,2.1,.14,lampMetal,5,1.15,z);
+ cityBox(1.15,.72,.12,signMat,5,2.25,z);
+ flatBox(3,.035,7,whiteLine,16,.12,z,false);
+}
 // Third-person player character: a simple, readable field-uniform model.
 const player=new THREE.Group();scene.add(player);
 const uniform=new THREE.MeshStandardMaterial({color:0x46583b,roughness:.95});
