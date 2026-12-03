@@ -14,39 +14,79 @@ export function createMilitaryBase(scene){
   // Clearing and organized campus footprint, west of the existing town.
   slab(78,112,grass,-43,-35,-.08);
   slab(70,100,asphalt,-43,-35,.015);
-  // Broad approach apron and three visibly separated access lanes.
-  slab(64,20,concrete,-43,7,.03);
-  slab(60,7,asphalt,-43,2,.14);
-  for(const x of [-69,-63,-57,-51,-35,-29,-23,-17])box(.18,.025,18,white,x,.25,1,false);
-  // Double civilian queue lanes, military pedestrian lane and military vehicle lane.
-  for(const x of [-65,-59,-53,-47]){box(.12,.025,11,gold,x,.27,5,false);box(1.1,.035,1.1,white,x,.28,9,false);}
-  for(const x of [-41,-35]){box(.12,.025,10,gold,x,.27,5,false);}
-  for(const x of [-29,-23]){box(.14,.025,13,gold,x,.27,4,false);}
-  // Monumental E.B. entrance inspired by a real air-base checkpoint.
-  // Two structural piers support one continuous dark fascia with a large readable name.
-  for(const x of [-72,-14]){
-    box(3.5,9.2,3.8,deep,x,4.6,-1,true);
-    box(3.85,.38,4.15,gold,x,9.15,-1,false);
-    box(2.75,6.2,.2,green,x,4.65,1.02,false);
-    box(1.75,1.35,.24,gold,x,6.7,1.16,false);
+  // Modern arrival apron: two civilian lanes, one military lane and a separate pedestrian access.
+  slab(66,24,concrete,-43,7,.03);
+  slab(62,12,asphalt,-43,4,.14);
+  const laneYellow=mat(0xf0c43d),laneWhite=mat(0xf4f0df),laneBlack=mat(0x202b29);
+  // Two civilian lanes: paired solid yellow edge lines and dashed white lane separators.
+  for(const x of [-65,-59,-53,-47]){
+    box(.16,.035,19,laneYellow,x,.25,3,false);
   }
-  box(61,1.9,3.6,deep,-43,9.45,-1,false);
-  box(61.5,.22,3.75,gold,-43,10.52,-1,false);
-  box(61.5,.2,3.75,dark,-43,8.42,-1,false);
-  // Textured fascia: large uppercase lettering across the full gate.
+  for(const x of [-56]){
+    for(let z=-5;z<=12;z+=5)box(.16,.04,2.8,laneWhite,x,.26,z,false);
+  }
+  // Military vehicle lane is wider and visually distinct from the civilian queue.
+  for(const x of [-35,-19])box(.18,.04,20,laneYellow,x,.26,3,false);
+  for(const x of [-43,-27])for(let z=-5;z<=11;z+=4)box(.14,.035,2.1,laneWhite,x,.27,z,false);
+  // Double transverse warning bands and a broad striped pedestrian crossing.
+  for(const z of [10.2,11.05])box(58,.045,.18,laneYellow,-43,.29,z,false);
+  for(let x=-69;x<=-17;x+=2.5)box(1.35,.045,3.2,laneWhite,x,.3,13.1,false);
+  // Monumental but slimmer modern portal frame: clear opening, structural steel and a crisp sign fascia.
+  for(const x of [-72,-14]){
+    box(2.35,8.1,3.25,deep,x,4.05,-1,true);
+    box(2.55,.22,3.45,gold,x,8.18,-1,false);
+    box(1.35,5.4,.16,green,x,4.1,.72,false);
+    box(.82,.82,.2,gold,x,6.7,.84,false);
+    box(2.5,.12,3.6,laneBlack,x,8.32,-1,false);
+  }
+  box(59.5,1.65,2.8,deep,-43,9.12,-1,false);
+  box(60,.12,2.95,gold,-43,10.02,-1,false);
+  box(60,.12,2.95,laneBlack,-43,8.22,-1,false);
   function signTexture(title,subtitle,width=2048,height=256){
     const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
     const ctx=canvas.getContext('2d');
-    const grad=ctx.createLinearGradient(0,0,0,height);grad.addColorStop(0,'#34443b');grad.addColorStop(1,'#17251e');
+    const grad=ctx.createLinearGradient(0,0,0,height);grad.addColorStop(0,'#35483b');grad.addColorStop(1,'#14241b');
     ctx.fillStyle=grad;ctx.fillRect(0,0,width,height);
-    ctx.strokeStyle='#c6ad76';ctx.lineWidth=9;ctx.strokeRect(8,8,width-16,height-16);
-    ctx.fillStyle='#f1ead9';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.font='bold 118px Georgia';ctx.fillText(title,width/2,subtitle?height*.43:height*.52,width-100);
-    if(subtitle){ctx.font='36px Arial';ctx.fillStyle='#d5c79e';ctx.fillText(subtitle,width/2,height*.79,width-150);}
+    ctx.strokeStyle='#d3b875';ctx.lineWidth=8;ctx.strokeRect(8,8,width-16,height-16);
+    ctx.fillStyle='#f7f1e4';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='bold 112px Georgia';ctx.fillText(title,width/2,subtitle?height*.42:height*.52,width-120);
+    if(subtitle){ctx.font='34px Arial';ctx.fillStyle='#e0d1a9';ctx.fillText(subtitle,width/2,height*.79,width-150);}
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
   }
-  const fascia=new THREE.Mesh(new THREE.PlaneGeometry(57,1.55),new THREE.MeshStandardMaterial({map:signTexture('EXÉRCITO BRASILEIRO',''),roughness:.72}));
-  fascia.position.set(-43,9.48,.86);group.add(fascia);
+  const fascia=new THREE.Mesh(new THREE.PlaneGeometry(56,1.35),new THREE.MeshBasicMaterial({map:signTexture('EXÉRCITO BRASILEIRO','PORTARIA PRINCIPAL'),toneMapped:false}));
+  fascia.position.set(-43,9.12,.43);group.add(fascia);
+  // Raised striped boom gates make the portal read as a real controlled entrance, without blocking play.
+  const armCanvas=document.createElement('canvas');armCanvas.width=512;armCanvas.height=64;
+  const actx=armCanvas.getContext('2d');actx.fillStyle='#f3eee1';actx.fillRect(0,0,512,64);
+  for(let x=-64;x<576;x+=96){actx.fillStyle='#c93b32';actx.beginPath();actx.moveTo(x,0);actx.lineTo(x+42,0);actx.lineTo(x+106,64);actx.lineTo(x+64,64);actx.closePath();actx.fill();}
+  const armTexture=new THREE.CanvasTexture(armCanvas);armTexture.colorSpace=THREE.SRGBColorSpace;
+  const armMat=new THREE.MeshStandardMaterial({map:armTexture,roughness:.7});
+  function boomGate(x,z){
+    box(.34,1.65,.34,laneBlack,x,1.02,z,true);
+    box(.52,.2,.52,gold,x,1.9,z,false);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(5.2,.16,.16),armMat);
+    arm.position.set(x+2.2,3.25,z);arm.rotation.z=-.72;arm.castShadow=true;group.add(arm);
+    box(.22,.22,.22,laneBlack,x+4.25,1.95,z,false);
+  }
+  boomGate(-63,5.8);boomGate(-51,5.8);boomGate(-27,5.8);
+  // Separate pedestrian turnstile approach, visually distinct from the vehicle lanes.
+  for(const x of [-12,-8]){box(.18,1.25,.18,laneBlack,x,.68,5,false);box(1.8,.08,.12,gold,x-.9,1.28,5,false);}
+  // Modern lane signal heads mounted above the approach.
+  function laneSignal(x,z,state){
+    box(.16,2.7,.16,laneBlack,x,1.35,z,false);
+    box(.72,.9,.28,laneBlack,x,2.95,z,false);
+    const signal=mat(state==='open'?0x42b96b:0xc94a3e,.35,.15);
+    box(.24,.24,.12,signal,x,3.08,z+.17,false);
+  }
+  laneSignal(-59,1,'open');laneSignal(-47,1,'open');laneSignal(-27,1,'open');
+  // Concrete barriers remain at the edges, keeping the centre of each marked lane open.
+  const barrierMat=mat(0xc9c9c0);
+  function roadBarrier(x,z){
+    const shape=new THREE.Shape();shape.moveTo(-1.8,0);shape.lineTo(1.8,0);shape.lineTo(1.35,1.05);shape.lineTo(-1.35,1.05);shape.closePath();
+    const geometry=new THREE.ExtrudeGeometry(shape,{depth:.8,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.06,bevelThickness:.06});
+    const barrier=new THREE.Mesh(geometry,barrierMat);barrier.position.set(x,.18,z-.4);barrier.castShadow=true;barrier.receiveShadow=true;group.add(barrier);
+  }
+  roadBarrier(-72,16);roadBarrier(-14,16);
   // Command / reception building rises behind the gate, with a taller central tower.
   const brick=mat(0x8b765c),brickDark=mat(0x655744),roof=mat(0x303b3c),frame=mat(0xb9b5a8);
   const brickTextureCanvas=document.createElement('canvas');brickTextureCanvas.width=512;brickTextureCanvas.height=512;
