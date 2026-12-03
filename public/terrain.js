@@ -29,8 +29,9 @@ const fill=new THREE.DirectionalLight(0x9fc4d0,.65);fill.position.set(45,28,35);
 function heightAt(x,z){
  const natural=Math.sin(x*.075)*1.5+Math.cos(z*.065)*1.15+Math.sin((x+z)*.035)*2.2+Math.cos(x*.018-z*.027)*2.4;
  // A level town plateau with a gradual transition into the surrounding hills.
- const edge=Math.min(x-1,79-x,z+84,10-z);
- const t=THREE.MathUtils.smoothstep(edge,-10,7);
+ const cityEdge=Math.min(x-1,79-x,z+84,10-z);
+ const baseEdge=Math.min(x+83,-2-x,z+97,24-z);
+ const t=Math.max(THREE.MathUtils.smoothstep(cityEdge,-10,7),THREE.MathUtils.smoothstep(baseEdge,-10,7));
  return THREE.MathUtils.lerp(natural,0,t);
 }
 const terrainGeo=new THREE.PlaneGeometry(190,190,150,150);terrainGeo.rotateX(-Math.PI/2);
