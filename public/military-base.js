@@ -19,29 +19,35 @@ export function createMilitaryBase(scene){
   const laneYellow=mat(0xf0c43d),laneWhite=mat(0xf4f0df),laneBlack=mat(0x202b29);
   // Two civilian lanes: paired solid yellow edge lines and dashed white lane separators.
   for(const x of [-65,-59,-53,-47]){
-    box(.13,.04,19,laneYellow,x-.18,.25,3,false);
-    box(.13,.04,19,laneYellow,x+.18,.25,3,false);
+    box(.13,.04,19,laneYellow,x-.18,.14,3,false);
+    box(.13,.04,19,laneYellow,x+.18,.14,3,false);
   }
   for(const x of [-56]){
-    for(let z=-5;z<=12;z+=5)box(.16,.04,2.8,laneWhite,x,.26,z,false);
+    for(let z=-5;z<=12;z+=5)box(.16,.04,2.8,laneWhite,x,.15,z,false);
   }
   // Military vehicle lane is wider and visually distinct from the civilian queue.
   for(const x of [-35,-19])box(.18,.04,20,laneYellow,x,.26,3,false);
-  for(const x of [-43,-27])for(let z=-5;z<=11;z+=4)box(.14,.035,2.1,laneWhite,x,.27,z,false);
+  for(const x of [-43,-27])for(let z=-5;z<=11;z+=4)box(.14,.035,2.1,laneWhite,x,.16,z,false);
   // Double transverse warning bands and a broad striped pedestrian crossing.
-  for(const z of [10.2,11.05])box(58,.045,.18,laneYellow,-43,.29,z,false);
-  for(let x=-69;x<=-17;x+=2.5)box(1.35,.045,3.2,laneWhite,x,.3,13.1,false);
+  for(const z of [10.2,11.05])box(58,.045,.18,laneYellow,-43,.18,z,false);
+  for(let x=-69;x<=-17;x+=2.5)box(1.35,.045,3.2,laneWhite,x,.19,13.1,false);
   // Monumental but slimmer modern portal frame: clear opening, structural steel and a crisp sign fascia.
   for(const x of [-72,-14]){
-    box(2.35,8.1,3.25,deep,x,4.05,-1,true);
-    box(2.55,.22,3.45,gold,x,8.18,-1,false);
-    box(1.35,5.4,.16,green,x,4.1,.72,false);
-    box(.82,.82,.2,gold,x,6.7,.84,false);
-    box(2.5,.12,3.6,laneBlack,x,8.32,-1,false);
+    box(1.75,8.1,2.45,concrete,x,4.05,-1,true);
+    box(1.95,.22,2.65,gold,x,8.18,-1,false);
+    box(1.05,5.4,.16,deep,x,4.1,.28,false);
+    box(.72,.72,.2,gold,x,6.7,.39,false);
+    box(1.9,.12,2.8,laneBlack,x,8.32,-1,false);
   }
   box(59.5,1.65,2.8,deep,-43,9.12,-1,false);
   box(60,.12,2.95,gold,-43,10.02,-1,false);
   box(60,.12,2.95,laneBlack,-43,8.22,-1,false);
+  // Slim vertical light reveals make the gate piers legible at day and night.
+  for(const x of [-72,-14]){
+    box(.12,4.8,.08,gold,x,4.15,1.26,false);
+    box(.34,.16,.12,laneBlack,x,1.2,1.27,false);
+    box(.34,.16,.12,laneBlack,x,7.1,1.27,false);
+  }
   function signTexture(title,subtitle,width=2048,height=256){
     const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
     const ctx=canvas.getContext('2d');
@@ -84,7 +90,7 @@ export function createMilitaryBase(scene){
   function roadBarrier(x,z){
     const shape=new THREE.Shape();shape.moveTo(-1.8,0);shape.lineTo(1.8,0);shape.lineTo(1.35,1.05);shape.lineTo(-1.35,1.05);shape.closePath();
     const geometry=new THREE.ExtrudeGeometry(shape,{depth:.8,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.06,bevelThickness:.06});
-    const barrier=new THREE.Mesh(geometry,barrierMat);barrier.position.set(x,.18,z-.4);barrier.castShadow=true;barrier.receiveShadow=true;group.add(barrier);
+    const barrier=new THREE.Mesh(geometry,barrierMat);barrier.position.set(x,.12,z-.4);barrier.castShadow=true;barrier.receiveShadow=true;group.add(barrier);
   }
   roadBarrier(-72,16);roadBarrier(-14,16);
   // Command / reception building rises behind the gate, with a taller central tower.
