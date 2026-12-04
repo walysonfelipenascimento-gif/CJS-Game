@@ -121,3 +121,24 @@
  .tablet-shell{width:min(92vw,50.625vh);height:min(92dvh,calc(92vw * 16 / 9));}
 }
 @media(display-mode:standalone){html,body,#game{height:100dvh;height:100svh}#hud{padding-top:calc(10px + env(safe-area-inset-top))}}
+
+/* Hotbar estilo Roblox: cinco slots persistentes, mochila com drag-and-drop */
+#player-inventory{position:absolute;z-index:10;left:50%;bottom:18px;transform:translateX(-50%);padding:5px;border:1px solid #ffffff25;border-radius:11px;background:#08110db0;backdrop-filter:blur(12px);box-shadow:0 5px 22px #0005}
+.inventory-slots{display:flex;gap:4px}
+.inventory-slot{width:58px;height:58px;opacity:.12;border:1px solid transparent;border-radius:7px;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
+.inventory-slot.has-item{opacity:.94;border-color:#ffffff55;background:#15251dcc}
+.inventory-slot.selected{opacity:1;border:2px solid #e3c77e;background:#34452dbb;box-shadow:0 0 13px #e3c77e55}
+.inventory-slot.drop-ready{border:2px dashed #f2d58a;background:#b89a4b55}
+.slot-number{position:absolute;top:3px;left:5px;font-size:8px}.slot-icon{font-size:19px}.inventory-slot small{font-size:7px;letter-spacing:.06em}
+#backpack-panel{position:absolute;z-index:18;right:18px;top:122px;width:min(320px,46vw);padding:12px;border:1px solid #ffffff35;border-radius:13px;background:#091510eF;backdrop-filter:blur(18px);box-shadow:0 12px 35px #0009;color:#eef1e8}
+#backpack-panel.backpack-hidden{display:none}
+#backpack-panel header{display:flex;justify-content:space-between;align-items:center;letter-spacing:.16em;font-size:11px}
+#backpack-close{border:0;background:transparent;color:#fff;font-size:23px}
+#backpack-panel p{font-size:10px;color:#b8c4b8}
+#backpack-items{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.backpack-item{min-height:84px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:10px;border:1px solid #ffffff28;border-radius:9px;background:#ffffff0b;color:#f2f1e8;text-align:left}
+.backpack-item>span{font-size:21px;color:#dfc783}.backpack-item b{font-size:10px}.backpack-item small{font-size:8px;color:#aeb9ad}
+#emote-controls{position:absolute;z-index:7;left:50%;bottom:91px;transform:translateX(-50%);display:flex;gap:6px}
+#emote-controls button{padding:8px 10px;border:1px solid #e4d3a877;border-radius:8px;background:#07150dcc;color:#fff0c9;font-size:8px;letter-spacing:.06em;backdrop-filter:blur(9px)}
+#emote-controls button.emote-active{background:#43583c;border-color:#e4cb8c}
+@media(max-width:700px){#player-inventory{bottom:8px}.inventory-slot{width:47px;height:49px}#backpack-panel{right:10px;top:108px;width:min(290px,60vw)}#emote-controls{bottom:68px;gap:4px}#emote-controls button{padding:7px 6px;font-size:7px}}

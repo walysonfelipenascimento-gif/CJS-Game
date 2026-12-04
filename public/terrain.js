@@ -297,16 +297,62 @@ document.querySelector('#chat-form')?.addEventListener('submit',e=>{
 const settingsToggle=document.querySelector('#settings-toggle'),settingsMenu=document.querySelector('#settings-menu');
 settingsToggle?.addEventListener('click',()=>settingsMenu?.classList.toggle('settings-hidden'));
 const inventory=document.querySelector('#player-inventory'),inventoryOption=document.querySelector('#inventory-option');
-let inventoryOpen=false,selectedInventoryItem='radio';
-function setInventoryOpen(open){inventoryOpen=open;inventory?.classList.toggle('inventory-hidden',!open);settingsMenu?.classList.add('settings-hidden');inventoryOption?.classList.toggle('option-active',open);}
+const backpack=document.querySelector('#backpack-panel');
+let inventoryOpen=false,selectedInventoryItem='',hotbarItems={1:null,2:null,3:null,4:null,5:null};
+const itemInfo={radio:{name:'RÁDIO',icon:'▣'},tablet:{name:'PLANCHETA',icon:'▤'}};
+function renderHotbar(){
+ document.querySelectorAll('.inventory-slot').forEach(slot=>{
+  const item=hotbarItems[Number(slot.dataset.slot)],info=item&&itemInfo[item];
+  slot.querySelector('.slot-icon').textContent=info?.icon||'';
+  slot.querySelector('small').textContent=info?.name||'';
+  slot.classList.toggle('has-item',!!item);
+  slot.classList.toggle('selected',!!item&&selectedInventoryItem===item);
+  slot.setAttribute('aria-label',info?info.name:'Espaço vazio');
+ });
+}
+function setInventoryOpen(open){
+ inventoryOpen=open;backpack?.classList.toggle('backpack-hidden',!open);
+ settingsMenu?.classList.add('settings-hidden');inventoryOption?.classList.toggle('option-active',open);
+}
 inventoryOption?.addEventListener('click',()=>setInventoryOpen(!inventoryOpen));
-document.querySelectorAll('.inventory-slot').forEach(slot=>slot.addEventListener('click',()=>{
- document.querySelectorAll('.inventory-slot').forEach(x=>x.classList.toggle('selected',x===slot));
- selectedInventoryItem=slot.dataset.item||'';
+document.querySelector('#backpack-close')?.addEventListener('click',()=>setInventoryOpen(false));
+function equipItem(item){
+ selectedInventoryItem=item||'';
  heldRadio.visible=selectedInventoryItem==='radio';
- if(typeof tabletProp!=='undefined')tabletProp.visible=selectedInventoryItem==='tablet';
- setInventoryOpen(false);
-}));
+ tabletProp.visible=selectedInventoryItem==='tablet';
+ tabletEquipped=selectedInventoryItem==='tablet';
+ if(selectedInventoryItem!=='tablet'&&!tablet.classList.contains('tablet-hidden'))closeTablet();
+ renderHotbar();
+}
+document.querySelectorAll('.inventory-slot').forEach(slot=>{
+ slot.addEventListener('click',()=>{
+  const item=hotbarItems[Number(slot.dataset.slot)];
+  if(item)equipItem(item);
+ });
+ slot.addEventListener('dragover',e=>{e.preventDefault();slot.classList.add('drop-ready');});
+ slot.addEventListener('dragleave',()=>slot.classList.remove('drop-ready'));
+ slot.addEventListener('drop',e=>{
+  e.preventDefault();slot.classList.remove('drop-ready');
+  const item=e.dataTransfer.getData('text/item');if(!item||!itemInfo[item])return;
+  const target=Number(slot.dataset.slot),existing=hotbarItems[target];
+  const source=Object.keys(hotbarItems).find(k=>hotbarItems[k]===item);
+  if(source)hotbarItems[source]=existing||null;
+  hotbarItems[target]=item;renderHotbar();setInventoryOpen(false);
+ });
+});
+document.querySelectorAll('.backpack-item').forEach(item=>{
+ item.addEventListener('dragstart',e=>e.dataTransfer.setData('text/item',item.dataset.item));
+ item.addEventListener('click',()=>{
+  const empty=Object.keys(hotbarItems).find(k=>!hotbarItems[k]);
+  if(empty){hotbarItems[empty]=item.dataset.item;renderHotbar();}
+  else equipItem(item.dataset.item);
+  setInventoryOpen(false);
+ });
+});
+document.addEventListener('keydown',e=>{
+ if(['1','2','3','4','5'].includes(e.key)){const item=hotbarItems[Number(e.key)];if(item)equipItem(item);}
+});
+renderHotbar();
 heldRadio.visible=false;
 
 const rankTag=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.58),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rankCanvas),transparent:true,depthTest:false,side:THREE.DoubleSide}));
@@ -315,9 +361,16 @@ const tablet=document.querySelector('#command-tablet');
 const tabletProp=new THREE.Group();player.add(tabletProp);tabletProp.position.set(0,1.48,-.48);tabletProp.rotation.x=-.18;tabletProp.visible=false;
 const tabletFrame=new THREE.Mesh(new THREE.BoxGeometry(.72,.48,.055),new THREE.MeshStandardMaterial({color:0x252b25,metalness:.65,roughness:.35}));tabletProp.add(tabletFrame);const tabletScreen=new THREE.Mesh(new THREE.PlaneGeometry(.64,.40),new THREE.MeshBasicMaterial({color:0x526b4b}));tabletScreen.position.z=.031;tabletProp.add(tabletScreen);
 let tabletEquipped=false;
-const openTablet=()=>{if(selectedInventoryItem!=='tablet')return;tabletEquipped=true;tablet.classList.remove('tablet-hidden');tabletProp.visible=true;leftArm.rotation.x=-.7;rightArm.rotation.x=-.7;};
-const closeTablet=()=>{tablet.classList.add('tablet-hidden');selectingIndividual=false;tabletProp.visible=selectedInventoryItem==='tablet';leftArm.rotation.x=0;rightArm.rotation.x=0;};
-renderer.domElement.addEventListener('pointerdown',e=>{if(selectedInventoryItem==='tablet'&&tablet.classList.contains('tablet-hidden')){e.preventDefault();e.stopPropagation();openTablet();}},true);
+const openTablet=()=>{if(selectedInventoryItem!=='tablet'||!tabletProp.visible)return;tabletEquipped=true;tablet.classList.remove('tablet-hidden');animationMode='tablet';};
+const closeTablet=()=>{tablet.classList.add('tablet-hidden');selectingIndividual=false;animationMode='idle';tabletProp.visible=selectedInventoryItem==='tablet';};
+const tabletRaycaster=new THREE.Raycaster(),tabletPointer=new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(selectedInventoryItem!=='tablet'||!tabletProp.visible||!tablet.classList.contains('tablet-hidden'))return;
+ const rect=renderer.domElement.getBoundingClientRect();
+ tabletPointer.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
+ tabletRaycaster.setFromCamera(tabletPointer,camera);
+ if(tabletRaycaster.intersectObject(tabletProp,true).length){e.preventDefault();e.stopImmediatePropagation();openTablet();}
+},true);
 document.querySelector('#tablet-close')?.addEventListener('click',closeTablet);
 document.querySelectorAll('.tablet-tabs [data-tab]').forEach(btn=>btn.addEventListener('click',()=>{
  document.querySelectorAll('.tablet-tabs button').forEach(x=>x.classList.toggle('tab-active',x===btn));
@@ -348,6 +401,11 @@ function renderIndividual(){
 }
 document.querySelector('#select-player')?.addEventListener('click',()=>{selectingIndividual=true;document.querySelector('#individual-card').innerHTML='<div class="empty-selection">Toque no seu personagem no cenário para selecioná-lo.</div>';});
 const pickRaycaster=new THREE.Raycaster(),pickPointer=new THREE.Vector2();
+let animationMode='idle';
+document.querySelectorAll('[data-emote]').forEach(button=>button.addEventListener('click',()=>{
+ animationMode=animationMode===button.dataset.emote?'idle':button.dataset.emote;
+ document.querySelectorAll('[data-emote]').forEach(b=>b.classList.toggle('emote-active',b===button&&animationMode!=='idle'));
+}));
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(!selectingIndividual||!tablet||tablet.classList.contains('tablet-hidden'))return;
  const rect=renderer.domElement.getBoundingClientRect();pickPointer.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
@@ -417,7 +475,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const rawSide=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stickVector.x;
  const forward=Math.abs(rawForward)<.12?0:THREE.MathUtils.clamp(rawForward,-1,1);
  const side=Math.abs(rawSide)<.12?0:THREE.MathUtils.clamp(rawSide,-1,1);
- const moving=forward!==0||side!==0;
+ const moving=(forward!==0||side!==0)&&animationMode==='idle';
  if(keys.Space)jump();
  const sprinting=touchSprinting||keys.ShiftLeft||keys.ShiftRight;
  const sprintButtonEl=document.querySelector('#sprint');if(sprintButtonEl)sprintButtonEl.textContent=sprinting?'CORRENDO':'CORRER';
@@ -449,14 +507,18 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   player.rotation.y+=angleDelta*(1-Math.exp(-dt*10));
  }
  const walkCycle=performance.now()*.009*Math.min(1,speedNow/3.2);
- const stride=grounded&&moving?Math.sin(walkCycle)*(sprinting?.62:.43):0;
+ const stride=grounded&&moving&&animationMode==='idle'?Math.sin(walkCycle)*(sprinting?.62:.43):0;
  const idle=grounded&&!moving?Math.sin(performance.now()*.0018)*.018:0;
+ const resting=animationMode==='rest',saluting=animationMode==='salute',handsup=animationMode==='handsup',holdingTablet=animationMode==='tablet'||(selectedInventoryItem==='tablet'&&tabletProp.visible);
+ const leftArmX=holdingTablet?-.92:saluting?.08:handsup?-2.8:resting?.12:-stride*.72+idle;
+ const rightArmX=holdingTablet?-.92:saluting?-2.45:handsup?-2.8:resting?.12:stride*.72-idle;
  leftLeg.rotation.x=THREE.MathUtils.damp(leftLeg.rotation.x,stride,14,dt);
  rightLeg.rotation.x=THREE.MathUtils.damp(rightLeg.rotation.x,-stride,14,dt);
- leftArm.rotation.x=THREE.MathUtils.damp(leftArm.rotation.x,-stride*.72+idle,12,dt);
- rightArm.rotation.x=THREE.MathUtils.damp(rightArm.rotation.x,stride*.72-idle,12,dt);
- leftForearm.rotation.x=THREE.MathUtils.damp(leftForearm.rotation.x,moving?-.12:0,10,dt);
- rightForearm.rotation.x=THREE.MathUtils.damp(rightForearm.rotation.x,moving?-.12:0,10,dt);
+ leftArm.rotation.x=THREE.MathUtils.damp(leftArm.rotation.x,leftArmX,12,dt);
+ rightArm.rotation.x=THREE.MathUtils.damp(rightArm.rotation.x,rightArmX,12,dt);
+ leftForearm.rotation.x=THREE.MathUtils.damp(leftForearm.rotation.x,holdingTablet?-.72:saluting?-.1:handsup?-.12:resting?-.08:moving?-.12:0,10,dt);
+ rightForearm.rotation.x=THREE.MathUtils.damp(rightForearm.rotation.x,holdingTablet?-.72:saluting?-.25:handsup?-.12:resting?-.08:moving?-.12:0,10,dt);
+ if(animationMode!=='idle'&&animationMode!=='tablet'){horizontalVelocity.multiplyScalar(Math.exp(-dt*10));}
  body.position.y=THREE.MathUtils.damp(body.position.y,grounded&&moving?Math.abs(Math.sin(walkCycle*2))*.035:0,12,dt);
  body.rotation.z=THREE.MathUtils.damp(body.rotation.z,moving?-side*.055:0,8,dt);
  cameraOffset.set(Math.sin(yaw)*6.0,3.15,Math.cos(yaw)*6.0);
