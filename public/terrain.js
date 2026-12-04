@@ -262,13 +262,13 @@ const settingsToggle=document.querySelector('#settings-toggle'),settingsMenu=doc
 settingsToggle?.addEventListener('click',()=>settingsMenu?.classList.toggle('settings-hidden'));
 const inventory=document.querySelector('#player-inventory'),inventoryOption=document.querySelector('#inventory-option');
 let inventoryOpen=false,selectedInventoryItem='radio';
-function setInventoryOpen(open){inventoryOpen=open;inventory?.classList.toggle('inventory-hidden',!open);settingsMenu?.classList.add('settings-hidden');inventoryOption?.classList.toggle('option-active',open);}
+function setInventoryOpen(open){inventoryOpen=open;inventory?.classList.toggle('inventory-hidden',!open);settingsMenu?.classList.add('settings-hidden');inventoryOption?.classList.toggle('option-active',open);heldRadio.visible=open&&selectedInventoryItem==='radio';}
 inventoryOption?.addEventListener('click',()=>setInventoryOpen(!inventoryOpen));
 document.querySelectorAll('.inventory-slot').forEach(slot=>slot.addEventListener('click',()=>{
  document.querySelectorAll('.inventory-slot').forEach(x=>x.classList.toggle('selected',x===slot));
  selectedInventoryItem=slot.dataset.item||'';heldRadio.visible=selectedInventoryItem==='radio';
 }));
-heldRadio.visible=true;
+heldRadio.visible=false;
 
 const rankTag=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.58),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rankCanvas),transparent:true,depthTest:false,side:THREE.DoubleSide}));
 rankTag.position.set(0,2.85,0);player.add(rankTag);
