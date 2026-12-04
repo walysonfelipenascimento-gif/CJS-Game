@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
  * Dormitórios CIGS — reconstrução arquitetônica.
@@ -285,6 +286,41 @@ export function createCigsDormitories(scene, heightAt) {
     const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.8,1),treeMat);
     crown.position.set(x,y+5.2,z);crown.scale.y=.75;root.add(crown);obstacle(x,z,1.4,1.4);
   }
+  // Junta malhas estáticas por material dentro de cada grupo, preservando alvos clicáveis.
+  // A geometria resultante mantém os detalhes, mas reduz centenas de draw calls para poucos lotes.
+  function batchStaticMeshes(container){
+    for(const child of [...container.children]) if(child.isGroup) batchStaticMeshes(child);
+    const buckets=new Map();
+    for(const child of [...container.children]){
+      if(!child.isMesh || child.userData.cigsInteraction || Array.isArray(child.material)) continue;
+      child.updateMatrix();
+      const attrs=Object.entries(child.geometry.attributes)
+        .map(([key,a])=>key+':'+a.itemSize+':'+a.normalized).sort().join('|');
+      const key=child.material.uuid+'|'+attrs+'|'+!!child.geometry.index;
+      if(!buckets.has(key))buckets.set(key,{material:child.material,meshes:[]});
+      buckets.get(key).meshes.push(child);
+    }
+    for(const {material,meshes} of buckets.values()){
+      if(meshes.length<2)continue;
+      let merged=null;
+      try{
+        const geometries=meshes.map(mesh=>mesh.geometry.clone().applyMatrix4(mesh.matrix));
+        merged=mergeGeometries(geometries,false);
+        geometries.forEach(g=>g.dispose());
+      }catch(error){console.warn('Lote geométrico ignorado:',error);continue;}
+      if(!merged)continue;
+      merged.computeBoundingSphere();
+      const combined=new THREE.Mesh(merged,material);
+      combined.castShadow=meshes.some(mesh=>mesh.castShadow);
+      combined.receiveShadow=meshes.some(mesh=>mesh.receiveShadow);
+      combined.name='Lote arquitetônico otimizado';
+      container.add(combined);
+      for(const mesh of meshes){container.remove(mesh);mesh.geometry.dispose();}
+    }
+  }
+  root.updateMatrixWorld(true);
+  batchStaticMeshes(root);
+
   return {
     obstacles,
     interact(raycaster,pointer,camera){
