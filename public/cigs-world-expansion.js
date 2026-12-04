@@ -16,6 +16,7 @@ export function createCigsWorldExpansion(scene, heightAt) {
     return randState.value / 4294967296;
   };
   const dummy = new THREE.Object3D();
+  const reducedDetail = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 6;
 
   // Floresta periférica: árvores em manchas, preservando corredores de passagem.
   const trunkGeo = new THREE.CylinderGeometry(.24, .52, 1, 7);
@@ -23,7 +24,7 @@ export function createCigsWorldExpansion(scene, heightAt) {
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x493727, roughness: 1 });
   const crownMats = [0x173d2b, 0x205334, 0x2b6339, 0x315b35, 0x3c6840]
     .map(color => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
-  const count = 1150;
+  const count = reducedDetail ? 620 : 1150;
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
   const crowns = crownMats.map(mat => new THREE.InstancedMesh(crownGeo, mat, count));
   let used = 0;
@@ -37,8 +38,9 @@ export function createCigsWorldExpansion(scene, heightAt) {
     const inDormitoryDistrict = x > -145 && x < -48 && z > 90 && z < 145;
     const inActivityDistrict = x > -300 && x < -170 && z > 120 && z < 275;
     const inSupportDistrict = x > -225 && x < -128 && z > 43 && z < 111;
+    const inSportsDistrict = x > -168 && x < -42 && z > 145 && z < 258;
     const inRiverCorridor = Math.abs(x - riverX(z)) < 15;
-    if (inTown || inOldBase || inCampus || inDormitoryDistrict || inActivityDistrict || inSupportDistrict || inRiverCorridor) continue;
+    if (inTown || inOldBase || inCampus || inDormitoryDistrict || inActivityDistrict || inSupportDistrict || inSportsDistrict || inRiverCorridor) continue;
     // Árvores periféricas mais densas e com tamanhos variados.
     const y = heightAt(x, z);
     const h = 8 + random() * 16;
@@ -73,16 +75,16 @@ export function createCigsWorldExpansion(scene, heightAt) {
   const emergentMat = new THREE.MeshStandardMaterial({color:0x59412d,roughness:1});
   const emergentCrownGeo = new THREE.IcosahedronGeometry(1,2);
   const emergentMats = [0x16402b,0x1d4d31,0x285d38].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
-  const emergent = new THREE.InstancedMesh(emergentGeo,emergentMat,210);
-  const emergentCrowns = emergentMats.map(m=>new THREE.InstancedMesh(emergentCrownGeo,m,210));
-  const palms = new THREE.InstancedMesh(new THREE.CylinderGeometry(.13,.28,1,7),new THREE.MeshStandardMaterial({color:0x6a5036,roughness:1}),150);
-  const palmLeaves = new THREE.InstancedMesh(new THREE.ConeGeometry(.2,4.5,5),new THREE.MeshStandardMaterial({color:0x397448,roughness:1}),900);
+  const emergent = new THREE.InstancedMesh(emergentGeo,emergentMat,reducedDetail?110:210);
+  const emergentCrowns = emergentMats.map(m=>new THREE.InstancedMesh(emergentCrownGeo,m,reducedDetail?110:210));
+  const palms = new THREE.InstancedMesh(new THREE.CylinderGeometry(.13,.28,1,7),new THREE.MeshStandardMaterial({color:0x6a5036,roughness:1}),reducedDetail?80:150);
+  const palmLeaves = new THREE.InstancedMesh(new THREE.ConeGeometry(.2,4.5,5),new THREE.MeshStandardMaterial({color:0x397448,roughness:1}),reducedDetail?480:900);
   const understoryMats=[0x2b6039,0x3d7542,0x527f43,0x234e35].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
-  const understory=understoryMats.map(m=>new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,5),m,1250));
+  const understory=understoryMats.map(m=>new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,5),m,reducedDetail?550:1250));
   const underCounts=[0,0,0,0];let ec=0,pc=0,plc=0;
-  for(let i=0;i<210;i++){
+  for(let i=0;i<(reducedDetail?110:210);i++){
     const x=(random()-.5)*660,z=(random()-.5)*660;
-    const clear=(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145)||(x>-86&&x<-29&&z>45&&z<90)||(x>-5&&x<82&&z>-88&&z<12)||(x>-108&&x<18&&z>-80&&z<10);
+    const clear=(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145)||(x>-86&&x<-29&&z>45&&z<90)||(x>-5&&x<82&&z>-88&&z<12)||(x>-108&&x<18&&z>-80&&z<10)||(x>-168&&x<-42&&z>145&&z<258);
     if(clear||Math.abs(x-riverX(z))<17)continue;
     const y=heightAt(x,z),h=18+random()*15,r=4+random()*4;
     dummy.position.set(x,y+h/2,z);dummy.scale.set(.8+random()*.6,h,.8+random()*.6);dummy.rotation.set(0,random()*6.28,0);dummy.updateMatrix();emergent.setMatrixAt(ec,dummy.matrix);
@@ -90,7 +92,7 @@ export function createCigsWorldExpansion(scene, heightAt) {
     ec++;
   }
   emergent.count=ec;group.add(emergent,...emergentCrowns);
-  for(let i=0;i<150;i++){
+  for(let i=0;i<(reducedDetail?80:150);i++){
     const x=(random()-.5)*660,z=(random()-.5)*660;
     const clear=(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145)||(x>-86&&x<-29&&z>45&&z<90)||(x>-5&&x<82&&z>-88&&z<12)||(x>-108&&x<18&&z>-80&&z<10);
     if(clear||Math.abs(x-riverX(z))<18)continue;
@@ -99,7 +101,7 @@ export function createCigsWorldExpansion(scene, heightAt) {
     for(let j=0;j<6;j++){const ang=j/6*Math.PI*2+a;dummy.position.set(x+Math.cos(ang)*1.5,y+h,z+Math.sin(ang)*1.5);dummy.rotation.set(Math.cos(ang)*.8,ang,Math.sin(ang)*.8);dummy.scale.set(.8,1.1,.8);dummy.updateMatrix();palmLeaves.setMatrixAt(plc++,dummy.matrix);}
   }
   palms.count=pc;palmLeaves.count=plc;group.add(palms,palmLeaves);
-  for(let i=0;i<5000;i++){
+  for(let i=0;i<(reducedDetail?2200:5000);i++){
     const x=(random()-.5)*660,z=(random()-.5)*660;
     const clear=(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145)||(x>-86&&x<-29&&z>45&&z<90)||(x>-5&&x<82&&z>-88&&z<12)||(x>-108&&x<18&&z>-80&&z<10);
     if(clear||Math.abs(x-riverX(z))<18)continue;
