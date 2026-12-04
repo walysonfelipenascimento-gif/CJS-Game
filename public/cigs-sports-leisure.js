@@ -21,7 +21,7 @@ export function createCigsSportsLeisure(scene,heightAt){
   water:new THREE.MeshStandardMaterial({color:0x75aeb2,metalness:.1,roughness:.25})
  };
  function box(w,h,d,mat,x,z,yy=heightAt(x,z),collide=false){
-  const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,yy+h/2,z);o.castShadow=true;o.receiveShadow=true;root.add(o);
+  const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,yy,z);o.castShadow=true;o.receiveShadow=true;root.add(o);
   if(collide)obstacles.push({x,z,halfW:w/2+.15,halfD:d/2+.15});return o;
  }
  function addObs(x,z,w,d){obstacles.push({x,z,halfW:w/2+.15,halfD:d/2+.15});}
@@ -90,7 +90,7 @@ export function createCigsSportsLeisure(scene,heightAt){
  box(bw,.3,.35,M.roof,bx,bz+bd/2,y+wallH+.25,false);
  box(.35,wallH,bd,M.wall,bx-bw/2,bz,y+wallH/2+.12,true);
  box(.35,wallH,bd,M.wall,bx+bw/2,bz,y+wallH/2+.12,true);
- box(bw,wallH,.35,M.wall,bx,bz-bd/2,y+wallH/2+.12,true);
+ box(4.6,wallH,.35,M.wall,bx-8.7,bz-bd/2,y+wallH/2+.12,true);\n box(8.4,wallH,.35,M.wall,bx,bz-bd/2,y+wallH/2+.12,true);\n box(4.6,wallH,.35,M.wall,bx+8.7,bz-bd/2,y+wallH/2+.12,true);
  // Rear wall plus a central divider leaves two separate walk-in changing rooms.
  box(bw,wallH,.35,M.wall,bx,bz+bd/2,y+wallH/2+.12,true);
  box(.28,wallH,bd-1,M.wall,bx,bz,y+wallH/2+.12,true);
