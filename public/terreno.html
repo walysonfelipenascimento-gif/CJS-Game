@@ -12,6 +12,18 @@
  <div id="crosshair"></div><div id="hint">WASD / SETAS: ANDAR · ESPAÇO: PULAR · ARRASTE: OLHAR</div>
  <div id="move-stick" aria-hidden="true"><div id="move-stick-knob"></div></div>
  <div id="action-controls"><button id="sprint" aria-label="Correr">CORRER</button><button id="jump">PULAR</button></div>
+ <button id="tablet-open" aria-label="Abrir plancheta de comando"><span>▤</span><small>COMANDO</small></button>
+ <section id="command-tablet" class="tablet-hidden" aria-label="Plancheta de Comando">
+  <div class="tablet-shell"><header class="tablet-head"><div><b>EXÉRCITO BRASILEIRO</b><span>PLANcheta DIGITAL · COMANDO</span></div><button id="tablet-close" aria-label="Fechar">×</button></header>
+   <nav class="tablet-tabs"><button class="tab-active" data-tab="community">COMUNIDADE</button><button data-tab="individual">INDIVIDUAL</button><button data-tab="staff">EFETIVO</button><button data-tab="orders">ORDENS</button></nav>
+   <div class="tablet-content">
+    <section class="tablet-page page-active" id="page-community"><h2>Gerenciamento da comunidade</h2><p>Localize um militar por nickname ou patente e gerencie sua graduação.</p><input id="community-search" placeholder="Pesquisar nickname ou patente"><div id="community-results"></div><div class="tablet-note">As alterações desta versão são demonstrativas e locais; a sincronização entre jogadores será conectada ao sistema de contas.</div></section>
+    <section class="tablet-page" id="page-individual"><h2>Gestão individual</h2><p>Selecione um militar no terreno para abrir sua ficha.</p><button id="select-player" class="tablet-primary">SELECIONAR NO TERRENO</button><div id="individual-card"><div class="empty-selection">Nenhum militar selecionado.</div></div></section>
+    <section class="tablet-page" id="page-staff"><h2>Efetivo presente</h2><div class="staff-summary"><strong>01</strong><span>PERSONAGEM LOCAL NESTA VERSÃO</span></div><div class="tablet-note">A lista de todos os jogadores aparecerá quando o modo multiplayer e as contas estiverem conectados.</div></section>
+    <section class="tablet-page" id="page-orders"><h2>Ordens e comunicados</h2><textarea id="order-message" placeholder="Escreva um comunicado institucional..."></textarea><button id="publish-order" class="tablet-primary">PUBLICAR NO PAINEL</button><div id="order-feed"></div></section>
+   </div><footer class="tablet-foot"><span>ACESSO ADMINISTRATIVO</span><span> E.B. · SISTEMA DE COMANDO</span></footer>
+  </div>
+ </section>
 </main>
 <script type="module" src="./terrain.js"></script>
 </body></html>
