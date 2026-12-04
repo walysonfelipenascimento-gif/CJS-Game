@@ -216,6 +216,15 @@ export function createCigsWorldExpansion(scene, heightAt) {
   boatButton.addEventListener('click',()=>{if(piloting){piloting=false;boatButton.style.display='none';notice('PÍER','Você desembarcou.');}});
   return {
     obstacles,
+    update(time) {
+      const p = waterGeo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), z = p.getZ(i);
+        p.setY(i, heightAt(x, z) - .15 + Math.sin(z * .11 + time * 1.2 + x * .07) * .12);
+      }
+      p.needsUpdate = true;
+      waterGeo.computeVertexNormals();
+    },
     interact(raycaster,pointer,camera,player){
       raycaster.setFromCamera(pointer,camera);
       const hits=raycaster.intersectObject(boat,true);
@@ -236,18 +245,6 @@ export function createCigsWorldExpansion(scene, heightAt) {
       player.position.set(boat.position.x,boat.position.y+.65,boat.position.z);
       player.rotation.y=boat.rotation.y;
       return true;
-    }
-  };
-  return {
-    obstacles,
-    update(time) {
-      const p = waterGeo.attributes.position;
-      for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i), z = p.getZ(i);
-        p.setY(i, heightAt(x, z) - .15 + Math.sin(z * .11 + time * 1.2 + x * .07) * .12);
-      }
-      p.needsUpdate = true;
-      waterGeo.computeVertexNormals();
     }
   };
 }
