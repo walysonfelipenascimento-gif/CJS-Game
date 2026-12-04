@@ -526,6 +526,7 @@ if(jumpButton)jumpButton.addEventListener('pointerdown',e=>{e.preventDefault();j
 const clock=new THREE.Clock();let quality=!lowPowerDevice,frames=0,stamp=performance.now();
 function applyQuality(){const ratio=quality?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,.9);renderer.setPixelRatio(ratio);renderer.setSize(root.clientWidth||innerWidth,root.clientHeight||innerHeight,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';renderer.shadowMap.enabled=quality;sun.castShadow=quality;document.querySelector('#quality').textContent='QUALIDADE: '+(quality?'ALTA':'ECONÔMICA');}
 document.querySelector('#quality').addEventListener('click',()=>{quality=!quality;applyQuality();});
+applyQuality();
 
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
  cigsCampus.update(dt);
