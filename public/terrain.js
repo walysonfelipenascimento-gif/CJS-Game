@@ -304,7 +304,7 @@ document.querySelectorAll('.inventory-slot').forEach(slot=>slot.addEventListener
  document.querySelectorAll('.inventory-slot').forEach(x=>x.classList.toggle('selected',x===slot));
  selectedInventoryItem=slot.dataset.item||'';
  heldRadio.visible=selectedInventoryItem==='radio';
- if(typeof tabletProp!=='undefined')tabletProp.visible=selectedInventoryItem==='tablet'&&!tablet.classList.contains('tablet-hidden');
+ if(typeof tabletProp!=='undefined')tabletProp.visible=selectedInventoryItem==='tablet';
  setInventoryOpen(false);
 }));
 heldRadio.visible=false;
