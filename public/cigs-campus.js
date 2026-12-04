@@ -102,7 +102,7 @@ export function createCigsCampus(scene, heightAt) {
   const rightDoor = box(rightDoorPivot, 1.58, 2.85, .16, mats.glass, -.79, 1.425, 0);
   box(doorGroup, .08, 2.95, .2, mats.gold, 1.65, 1.475, 0);
   const doorState = { open: false, target: 0 };
-  addInteractable(leftDoor, 'Porta principal', 'Toque para abrir ou fechar a entrada', () => {
+  const toggleDoor = () => {
     doorState.open = !doorState.open; doorState.target = doorState.open ? -1.25 : 0;
   });
   addInteractable(rightDoor, 'Porta principal', 'Toque para abrir ou fechar a entrada', () => {
