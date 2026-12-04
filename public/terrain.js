@@ -508,16 +508,17 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  }
  const walkCycle=performance.now()*.009*Math.min(1,speedNow/3.2);
  const stride=grounded&&moving&&animationMode==='idle'?Math.sin(walkCycle)*(sprinting?.62:.43):0;
-  const resting=animationMode==='rest',saluting=animationMode==='salute',handsup=animationMode==='handsup',holdingTablet=animationMode==='tablet'||(selectedInventoryItem==='tablet'&&tabletProp.visible);
-  const leftArmX=holdingTablet?-.92:saluting?.08:handsup?-2.8:resting?.12:-stride*.72+idle;
-  const rightArmX=holdingTablet?-.92:saluting?-2.45:handsup?-2.8:resting?.12:stride*.72-idle;
  const idle=grounded&&!moving?Math.sin(performance.now()*.0018)*.018:0;
+ const resting=animationMode==='rest',saluting=animationMode==='salute',handsup=animationMode==='handsup',holdingTablet=animationMode==='tablet'||(selectedInventoryItem==='tablet'&&tabletProp.visible);
+ const leftArmX=holdingTablet?-.92:saluting?.08:handsup?-2.8:resting?.12:-stride*.72+idle;
+ const rightArmX=holdingTablet?-.92:saluting?-2.45:handsup?-2.8:resting?.12:stride*.72-idle;
  leftLeg.rotation.x=THREE.MathUtils.damp(leftLeg.rotation.x,stride,14,dt);
  rightLeg.rotation.x=THREE.MathUtils.damp(rightLeg.rotation.x,-stride,14,dt);
- leftArm.rotation.x=THREE.MathUtils.damp(leftArm.rotation.x,-stride*.72+idle,12,dt);
- rightArm.rotation.x=THREE.MathUtils.damp(rightArm.rotation.x,stride*.72-idle,12,dt);
- leftForearm.rotation.x=THREE.MathUtils.damp(leftForearm.rotation.x,moving?-.12:0,10,dt);
- rightForearm.rotation.x=THREE.MathUtils.damp(rightForearm.rotation.x,moving?-.12:0,10,dt);
+ leftArm.rotation.x=THREE.MathUtils.damp(leftArm.rotation.x,leftArmX,12,dt);
+ rightArm.rotation.x=THREE.MathUtils.damp(rightArm.rotation.x,rightArmX,12,dt);
+ leftForearm.rotation.x=THREE.MathUtils.damp(leftForearm.rotation.x,holdingTablet?-.72:saluting?-.1:handsup?-.12:resting?-.08:moving?-.12:0,10,dt);
+ rightForearm.rotation.x=THREE.MathUtils.damp(rightForearm.rotation.x,holdingTablet?-.72:saluting?-.25:handsup?-.12:resting?-.08:moving?-.12:0,10,dt);
+ if(animationMode!=='idle'&&animationMode!=='tablet'){horizontalVelocity.multiplyScalar(Math.exp(-dt*10));}
  body.position.y=THREE.MathUtils.damp(body.position.y,grounded&&moving?Math.abs(Math.sin(walkCycle*2))*.035:0,12,dt);
  body.rotation.z=THREE.MathUtils.damp(body.rotation.z,moving?-side*.055:0,8,dt);
  cameraOffset.set(Math.sin(yaw)*6.0,3.15,Math.cos(yaw)*6.0);
