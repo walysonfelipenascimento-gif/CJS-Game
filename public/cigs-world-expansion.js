@@ -113,23 +113,87 @@ export function createCigsWorldExpansion(scene, heightAt) {
   banks.receiveShadow = true;
   group.add(banks);
 
-  // Píer inicial como marco de referência visual; interação e barcos entram na próxima fase.
+  // Cais principal: passarela longa da margem até a água, com postes e iluminação.
   const pier = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ color: 0x6c4b30, roughness: .95 });
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(7, .32, 13), wood);
-  const px = riverX(42) - 22;
-  deck.position.set(0, heightAt(px, 42) + .35, 0);
-  pier.add(deck);
-  for (let x = -2.7; x <= 2.7; x += 5.4) {
-    for (let z = -5.2; z <= 5.2; z += 5.2) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(.16, .2, 2.5, 7), wood);
-      post.position.set(x, -.9, z);
-      pier.add(post);
+  const wood = new THREE.MeshStandardMaterial({ color: 0x765337, roughness: .92 });
+  const darkWood = new THREE.MeshStandardMaterial({ color: 0x493322, roughness: 1 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x303c35, metalness: .35, roughness: .65 });
+  const px = riverX(42) - 20;
+  const shoreY = heightAt(px, 42);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(25, .38, 7), wood);
+  deck.position.set(0, shoreY + .45, 0); pier.add(deck);
+  for (let x = -11; x <= 11; x += 5.5) {
+    for (const z of [-2.8, 2.8]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(.2, .24, 2.8, 7), darkWood);
+      post.position.set(x, -.9, z); pier.add(post);
     }
+  }
+  for (const x of [-10, 10]) {
+    const lamp = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,3.2,7),metal);
+    pole.position.y=1.6;lamp.add(pole);
+    const light = new THREE.PointLight(0xffdca1,.65,12,2);light.position.y=3.1;lamp.add(light);
+    lamp.position.set(x,shoreY+.65,-2.4);pier.add(lamp);
   }
   pier.position.set(px, 0, 42);
   group.add(pier);
+  obstacles.push({x:px,z:42-3.5,halfW:12.5,halfD:.18},{x:px,z:42+3.5,halfW:12.5,halfD:.18});
 
+  // Pequeno barco de passeio com interação de embarque e direção pelo teclado/joystick.
+  const boat = new THREE.Group(); boat.name='Embarcação do rio';
+  const hullMat = new THREE.MeshStandardMaterial({color:0x35483e,roughness:.72,metalness:.08});
+  const trimMat = new THREE.MeshStandardMaterial({color:0xb58c53,roughness:.7});
+  const seatMat = new THREE.MeshStandardMaterial({color:0x76583b,roughness:.9});
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(3.1,.7,6.8),hullMat);
+  hull.position.y=.05;boat.add(hull);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.55,2.4,4),hullMat);
+  bow.rotation.x=Math.PI/2;bow.position.set(0,.03,-4.1);boat.add(bow);
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(2.55,.12,4.7),trimMat);
+  inner.position.set(0,.43,.15);boat.add(inner);
+  for(const z of [-1.25,1.25]){
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(2.2,.28,.55),seatMat);
+    seat.position.set(0,.78,z);boat.add(seat);
+  }
+  const console=new THREE.Mesh(new THREE.BoxGeometry(.65,.65,.55,1),metal);
+  console.position.set(0,.85,-2.25);boat.add(console);
+  boat.position.set(riverX(42),heightAt(riverX(42),42)+.3,42);
+  group.add(boat);
+  let piloting=false,boatZ=42,boatOffset=0;
+  const notice=(title,message)=>{
+    let el=document.querySelector('#world-notice');
+    if(!el){el=document.createElement('div');el.id='world-notice';Object.assign(el.style,{position:'absolute',left:'50%',bottom:'110px',transform:'translateX(-50%)',zIndex:'25',padding:'12px 16px',border:'1px solid #d2bb7b88',borderRadius:'12px',background:'rgba(8,20,14,.92)',color:'#f2efdf',font:'12px system-ui',pointerEvents:'none'});document.querySelector('#game').appendChild(el);}
+    el.textContent=title+' · '+message;el.style.display='block';
+    clearTimeout(el._timer);el._timer=setTimeout(()=>el.style.display='none',2600);
+  };
+  const boatButton=document.createElement('button');
+  boatButton.type='button';boatButton.textContent='SAIR DO BARCO';
+  Object.assign(boatButton.style,{position:'absolute',left:'50%',top:'18%',transform:'translateX(-50%)',zIndex:'30',display:'none',padding:'12px 18px',border:'1px solid #d2bb7b',borderRadius:'12px',background:'rgba(8,24,16,.92)',color:'#f5edda',font:'bold 12px system-ui',letterSpacing:'1px'});
+  document.querySelector('#game').appendChild(boatButton);
+  boatButton.addEventListener('click',()=>{if(piloting){piloting=false;boatButton.style.display='none';notice('PÍER','Você desembarcou.');}});
+  return {
+    obstacles,
+    interact(raycaster,pointer,camera,player){
+      raycaster.setFromCamera(pointer,camera);
+      const hits=raycaster.intersectObject(boat,true);
+      if(!hits.length)return false;
+      if(!piloting){piloting=true;player.position.set(boat.position.x,boat.position.y+.65,boat.position.z);boatButton.style.display='block';notice('EMBARCAÇÃO','Use WASD ou o joystick para navegar.');}
+      else {piloting=false;boatButton.style.display='none';notice('PÍER','Você desembarcou.');}
+      return true;
+    },
+    drive(dt,keys,stickVector,player){
+      if(!piloting)return false;
+      const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stickVector.y;
+      const steer=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stickVector.x;
+      boatZ=THREE.MathUtils.clamp(boatZ-forward*8*dt,-315,315);
+      boatOffset=THREE.MathUtils.clamp(boatOffset+steer*5*dt,-5.5,5.5);
+      const center=riverX(boatZ);
+      boat.position.set(center+boatOffset,heightAt(center+boatOffset,boatZ)+.3,boatZ);
+      boat.rotation.y=Math.atan2(steer*.32,-1);
+      player.position.set(boat.position.x,boat.position.y+.65,boat.position.z);
+      player.rotation.y=boat.rotation.y;
+      return true;
+    }
+  };
   return {
     obstacles,
     update(time) {
