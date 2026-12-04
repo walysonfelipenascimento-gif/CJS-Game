@@ -68,6 +68,46 @@ export function createCigsWorldExpansion(scene, heightAt) {
     group.add(mesh);
   }
 
+  // Camadas de biodiversidade: emergentes, palmeiras, árvores de copa larga e sub-bosque.
+  const emergentGeo = new THREE.CylinderGeometry(.34,.72,1,8);
+  const emergentMat = new THREE.MeshStandardMaterial({color:0x59412d,roughness:1});
+  const emergentCrownGeo = new THREE.IcosahedronGeometry(1,2);
+  const emergentMats = [0x16402b,0x1d4d31,0x285d38].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+  const emergent = new THREE.InstancedMesh(emergentGeo,emergentMat,210);
+  const emergentCrowns = emergentMats.map(m=>new THREE.InstancedMesh(emergentCrownGeo,m,210));
+  const palms = new THREE.InstancedMesh(new THREE.CylinderGeometry(.13,.28,1,7),new THREE.MeshStandardMaterial({color:0x6a5036,roughness:1}),150);
+  const palmLeaves = new THREE.InstancedMesh(new THREE.ConeGeometry(.2,4.5,5),new THREE.MeshStandardMaterial({color:0x397448,roughness:1}),900);
+  const understoryMats=[0x2b6039,0x3d7542,0x527f43,0x234e35].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+  const understory=understoryMats.map(m=>new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,5),m,1250));
+  const underCounts=[0,0,0,0];let ec=0,pc=0,plc=0;
+  for(let i=0;i<210;i++){
+    const x=(random()-.5)*660,z=(random()-.5)*660;
+    const clear=(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145)||(x>-86&&x<-29&&z>45&&z<90)||(x>-5&&x<82&&z>-88&&z<12)||(x>-108&&x<18&&z>-80&&z<10);
+    if(clear||Math.abs(x-riverX(z))<17)continue;
+    const y=heightAt(x,z),h=18+random()*15,r=4+random()*4;
+    dummy.position.set(x,y+h/2,z);dummy.scale.set(.8+random()*.6,h,.8+random()*.6);dummy.rotation.set(0,random()*6.28,0);dummy.updateMatrix();emergent.setMatrixAt(ec,dummy.matrix);
+    for(let k=0;k<emergentCrowns.length;k++){dummy.position.set(x+(random()-.5)*3,y+h*.83,z+(random()-.5)*3);dummy.scale.set(r*(1-k*.1),r*(.8-k*.08),r*(1-k*.08));dummy.rotation.set(0,random()*6.28,0);dummy.updateMatrix();emergentCrowns[k].setMatrixAt(ec,dummy.matrix);}
+    ec++;
+  }
+  emergent.count=ec;group.add(emergent,...emergentCrowns);
+  for(let i=0;i<150;i++){
+    const x=(random()-.5)*660,z=(random()-.5)*660;
+    const clear=(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145)||(x>-86&&x<-29&&z>45&&z<90)||(x>-5&&x<82&&z>-88&&z<12)||(x>-108&&x<18&&z>-80&&z<10);
+    if(clear||Math.abs(x-riverX(z))<18)continue;
+    const y=heightAt(x,z),h=9+random()*5,a=random()*6.28;
+    dummy.position.set(x,y+h/2,z);dummy.scale.set(1,h,1);dummy.rotation.set(0,0,(random()-.5)*.22);dummy.updateMatrix();palms.setMatrixAt(pc++,dummy.matrix);
+    for(let j=0;j<6;j++){const ang=j/6*Math.PI*2+a;dummy.position.set(x+Math.cos(ang)*1.5,y+h,z+Math.sin(ang)*1.5);dummy.rotation.set(Math.cos(ang)*.8,ang,Math.sin(ang)*.8);dummy.scale.set(.8,1.1,.8);dummy.updateMatrix();palmLeaves.setMatrixAt(plc++,dummy.matrix);}
+  }
+  palms.count=pc;palmLeaves.count=plc;group.add(palms,palmLeaves);
+  for(let i=0;i<5000;i++){
+    const x=(random()-.5)*660,z=(random()-.5)*660;
+    const clear=(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145)||(x>-86&&x<-29&&z>45&&z<90)||(x>-5&&x<82&&z>-88&&z<12)||(x>-108&&x<18&&z>-80&&z<10);
+    if(clear||Math.abs(x-riverX(z))<18)continue;
+    const y=heightAt(x,z),r=.45+random()*1.1,k=i%4;
+    dummy.position.set(x,y+r*.45,z);dummy.scale.set(r*1.5,r*.8,r*1.3);dummy.rotation.set(0,random()*6.28,0);dummy.updateMatrix();understory[k].setMatrixAt(underCounts[k]++,dummy.matrix);
+  }
+  understory.forEach((m,i)=>{m.count=underCounts[i];group.add(m);});
+
   // Rio amplo com curvas suaves, margens elevadas e superfície animada.
   function riverX(z) { return 150 + Math.sin(z * .012) * 24 + Math.sin(z * .027) * 8; }
   const waterMat = new THREE.MeshStandardMaterial({
