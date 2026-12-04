@@ -470,7 +470,11 @@ function updateStick(e){
 }
 function resetStick(){stickVector.x=0;stickVector.y=0;stickKnob.style.left='50%';stickKnob.style.top='50%';}
 function endPointer(e){if(e.pointerId===movePointer){movePointer=null;resetStick();}if(e.pointerId===cameraPointer)cameraPointer=null;}
-renderer.domElement.addEventListener('click',e=>{\n worldPointer.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);\n const used=cigsCampus.interact(worldRaycaster,worldPointer,camera);\n if(!used&&!isTouch&&welcome?.style.display==='none')renderer.domElement.requestPointerLock?.();\n});
+renderer.domElement.addEventListener('click',e=>{
+ worldPointer.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
+ const used=cigsCampus.interact(worldRaycaster,worldPointer,camera);
+ if(!used&&!isTouch&&welcome?.style.display==='none')renderer.domElement.requestPointerLock?.();
+});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-.9,Math.min(.65,pitch));}});
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(!isTouch)return;
@@ -497,7 +501,8 @@ function applyQuality(){const ratio=quality?Math.min(devicePixelRatio,1.5):Math.
 document.querySelector('#quality').addEventListener('click',()=>{quality=!quality;applyQuality();});
 
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
- cigsCampus.update(dt);\n const rawForward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stickVector.y;
+ cigsCampus.update(dt);
+ const rawForward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stickVector.y;
  const rawSide=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stickVector.x;
  const forward=Math.abs(rawForward)<.12?0:THREE.MathUtils.clamp(rawForward,-1,1);
  const side=Math.abs(rawSide)<.12?0:THREE.MathUtils.clamp(rawSide,-1,1);
