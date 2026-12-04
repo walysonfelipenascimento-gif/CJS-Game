@@ -523,8 +523,8 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const response=moving? (grounded?13:4.5):(grounded?18:1.8);
  horizontalVelocity.x=THREE.MathUtils.damp(horizontalVelocity.x,inputX*maxSpeed,response,dt);
  horizontalVelocity.y=THREE.MathUtils.damp(horizontalVelocity.y,inputZ*maxSpeed,response,dt);
- let nextX=THREE.MathUtils.clamp(player.position.x+horizontalVelocity.x*dt,-88,88);
- let nextZ=THREE.MathUtils.clamp(player.position.z+horizontalVelocity.y*dt,-88,88);
+ let nextX=THREE.MathUtils.clamp(player.position.x+horizontalVelocity.x*dt,-340,340);
+ let nextZ=THREE.MathUtils.clamp(player.position.z+horizontalVelocity.y*dt,-340,340);
  for(const obstacle of treeObstacles){const dx=nextX-obstacle.x,dz=nextZ-obstacle.z,min=playerRadius+obstacle.radius,d=Math.hypot(dx,dz);if(d<min&&d>.0001){nextX=obstacle.x+dx/d*min;nextZ=obstacle.z+dz/d*min;}}
  for(const obstacle of [...buildingObstacles,...militaryBase.obstacles,...cigsForest.obstacles,...cigsCampus.obstacles,...cigsExpansion.obstacles]){
   const nearestX=THREE.MathUtils.clamp(nextX,obstacle.x-obstacle.halfW,obstacle.x+obstacle.halfW);
