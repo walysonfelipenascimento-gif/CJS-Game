@@ -202,41 +202,77 @@ for(const z of [-18,-52]){
 // Separate military installation west of town, with a monumental gate and open forecourt.
 const militaryBase=createMilitaryBase(scene);
 
-// Third-person player character: a simple, readable field-uniform model.
+// Character model: stylized, detailed field uniform with articulated limbs and equipment.
 const player=new THREE.Group();scene.add(player);
-const uniform=new THREE.MeshStandardMaterial({color:0x46583b,roughness:.95});
-const darkUniform=new THREE.MeshStandardMaterial({color:0x29382a,roughness:1});
-const skin=new THREE.MeshStandardMaterial({color:0xb98b68,roughness:.9});
-const helmetMat=new THREE.MeshStandardMaterial({color:0x344b34,roughness:.8});
-const bootMat=new THREE.MeshStandardMaterial({color:0x252923,roughness:1});
+const uniform=new THREE.MeshStandardMaterial({color:0x46583b,roughness:.92});
+const uniformLight=new THREE.MeshStandardMaterial({color:0x586b45,roughness:.95});
+const darkUniform=new THREE.MeshStandardMaterial({color:0x263629,roughness:1});
+const skin=new THREE.MeshStandardMaterial({color:0xb98b68,roughness:.88});
+const helmetMat=new THREE.MeshStandardMaterial({color:0x344b34,roughness:.78});
+const bootMat=new THREE.MeshStandardMaterial({color:0x202820,roughness:.96});
+const trimMat=new THREE.MeshStandardMaterial({color:0x9b8b5e,roughness:.8});
+const patchMat=new THREE.MeshStandardMaterial({color:0x243c2a,roughness:1});
 function part(parent,geo,mat,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
-const torso=part(player,new THREE.BoxGeometry(.78,.9,.38),uniform,0,1.42,0);
-part(player,new THREE.BoxGeometry(.82,.16,.4),darkUniform,0,1.04,0);
-part(player,new THREE.BoxGeometry(.43,.5,.25),darkUniform,0,1.42,.29,.85,1,.6); // field pack
-part(player,new THREE.SphereGeometry(.23,12,10),skin,0,2.08,0,1,.98,.92);
-part(player,new THREE.SphereGeometry(.255,12,8),helmetMat,0,2.19,0,1,.58,1);
-part(player,new THREE.BoxGeometry(.5,.055,.28),helmetMat,0,2.12,-.015);
-const leftArm=new THREE.Group();leftArm.position.set(-.49,1.78,0);player.add(leftArm);
-part(leftArm,new THREE.CylinderGeometry(.115,.13,.57,8),uniform,0,-.27,0);
-part(leftArm,new THREE.SphereGeometry(.12,8,8),skin,0,-.58,0);
-const rightArm=new THREE.Group();rightArm.position.set(.49,1.78,0);player.add(rightArm);
-part(rightArm,new THREE.CylinderGeometry(.115,.13,.57,8),uniform,0,-.27,0);
-part(rightArm,new THREE.SphereGeometry(.12,8,8),skin,0,-.58,0);
-const heldRadio=new THREE.Group();rightArm.add(heldRadio);heldRadio.position.set(.04,-.48,.16);heldRadio.rotation.set(-.18,.08,-.12);heldRadio.visible=false;
-const radioBody=new THREE.Mesh(new THREE.BoxGeometry(.19,.31,.095),new THREE.MeshStandardMaterial({color:0x26332b,roughness:.72}));
-heldRadio.add(radioBody);
-const radioScreen=new THREE.Mesh(new THREE.BoxGeometry(.12,.075,.008),new THREE.MeshBasicMaterial({color:0x9bc3a0}));
-radioScreen.position.set(0,.055,.052);heldRadio.add(radioScreen);
-const radioAntenna=new THREE.Mesh(new THREE.CylinderGeometry(.009,.012,.13,6),new THREE.MeshStandardMaterial({color:0x9b9b88,metalness:.55}));
-radioAntenna.position.set(-.055,.21,0);heldRadio.add(radioAntenna);
-const radioButton=new THREE.Mesh(new THREE.BoxGeometry(.045,.035,.018),new THREE.MeshStandardMaterial({color:0xb99c5b}));
-radioButton.position.set(.035,-.065,.055);heldRadio.add(radioButton);
-const leftLeg=new THREE.Group();leftLeg.position.set(-.21,1.02,0);player.add(leftLeg);
-part(leftLeg,new THREE.CylinderGeometry(.14,.12,.68,8),uniform,0,-.34,0);
-part(leftLeg,new THREE.BoxGeometry(.25,.15,.39),bootMat,0,-.72,-.08);
-const rightLeg=new THREE.Group();rightLeg.position.set(.21,1.02,0);player.add(rightLeg);
-part(rightLeg,new THREE.CylinderGeometry(.14,.12,.68,8),uniform,0,-.34,0);
-part(rightLeg,new THREE.BoxGeometry(.25,.15,.39),bootMat,0,-.72,-.08);
+function capsule(parent,radius,length,mat,x,y,z){return part(parent,new THREE.CapsuleGeometry(radius,length,4,8),mat,x,y,z);}
+const body=new THREE.Group();player.add(body);
+capsule(body,.31,.43,uniform,0,1.48,0);
+part(body,new THREE.BoxGeometry(.68,.22,.38),darkUniform,0,1.22,0);
+part(body,new THREE.BoxGeometry(.64,.48,.39),darkUniform,0,1.51,.045);
+part(body,new THREE.BoxGeometry(.46,.38,.035),uniformLight,0,1.55,.25);
+part(body,new THREE.BoxGeometry(.12,.52,.035),trimMat,-.17,1.53,.275);
+part(body,new THREE.BoxGeometry(.12,.52,.035),trimMat,.17,1.53,.275);
+part(body,new THREE.BoxGeometry(.7,.12,.43),trimMat,0,1.18,.015);
+for(const x of [-.23,.23]){
+ part(body,new THREE.BoxGeometry(.19,.22,.12),uniformLight,x,1.43,.25);
+ part(body,new THREE.BoxGeometry(.2,.2,.13),darkUniform,x,1.43,.32);
+ part(body,new THREE.BoxGeometry(.19,.13,.1),uniform,x,1.27,.31);
+}
+part(body,new THREE.BoxGeometry(.36,.48,.25),darkUniform,0,1.48,-.27);
+part(body,new THREE.BoxGeometry(.42,.12,.28),uniformLight,0,1.72,-.25);
+part(body,new THREE.BoxGeometry(.1,.32,.06),trimMat,0,1.48,.34);
+part(body,new THREE.BoxGeometry(.18,.11,.035),trimMat,0,1.18,.245);
+part(body,new THREE.CylinderGeometry(.045,.045,.045,12),trimMat,0,1.18,.29);
+part(body,new THREE.CylinderGeometry(.12,.14,.16,10),skin,0,1.99,0);
+const head=new THREE.Group();head.position.set(0,2.18,0);player.add(head);
+part(head,new THREE.SphereGeometry(.225,18,14),skin,0,0,0,1,.98,.9);
+part(head,new THREE.SphereGeometry(.245,18,12),helmetMat,0,.105,-.005,1,.58,1);
+part(head,new THREE.CylinderGeometry(.25,.25,.035,18),helmetMat,0,.015,0);
+part(head,new THREE.BoxGeometry(.34,.045,.055),darkUniform,0,-.07,.195);
+for(const x of [-.078,.078])part(head,new THREE.SphereGeometry(.018,8,8),darkUniform,x,-.015,.199);
+part(head,new THREE.BoxGeometry(.035,.065,.04),skin,0,-.045,.205);
+part(head,new THREE.BoxGeometry(.055,.018,.018),darkUniform,0,-.105,.198);
+for(const x of [-.235,.235])part(head,new THREE.SphereGeometry(.055,10,8),skin,x,-.01,0);
+const leftArm=new THREE.Group();leftArm.position.set(-.39,1.78,0);player.add(leftArm);
+part(leftArm,new THREE.SphereGeometry(.17,12,10),uniformLight,0,0,0,1,.85,1);
+capsule(leftArm,.115,.28,uniform,0,-.23,0);
+const leftForearm=new THREE.Group();leftForearm.position.set(0,-.43,0);leftArm.add(leftForearm);
+capsule(leftForearm,.105,.27,uniformLight,0,-.18,0);
+part(leftForearm,new THREE.SphereGeometry(.095,10,8),skin,0,-.39,.025);
+const rightArm=new THREE.Group();rightArm.position.set(.39,1.78,0);player.add(rightArm);
+part(rightArm,new THREE.SphereGeometry(.17,12,10),uniformLight,0,0,0,1,.85,1);
+capsule(rightArm,.115,.28,uniform,0,-.23,0);
+const rightForearm=new THREE.Group();rightForearm.position.set(0,-.43,0);rightArm.add(rightForearm);
+capsule(rightForearm,.105,.27,uniformLight,0,-.18,0);
+part(rightForearm,new THREE.SphereGeometry(.095,10,8),skin,0,-.39,.025);
+const heldRadio=new THREE.Group();rightForearm.add(heldRadio);heldRadio.position.set(.035,-.38,.12);heldRadio.rotation.set(-.18,.08,-.12);heldRadio.visible=false;
+part(heldRadio,new THREE.BoxGeometry(.19,.31,.095),new THREE.MeshStandardMaterial({color:0x26332b,roughness:.72}),0,0,0);
+part(heldRadio,new THREE.BoxGeometry(.12,.075,.008),new THREE.MeshBasicMaterial({color:0x9bc3a0}),0,.055,.052);
+part(heldRadio,new THREE.CylinderGeometry(.009,.012,.13,6),trimMat,-.055,.21,0);
+part(heldRadio,new THREE.BoxGeometry(.045,.035,.018),trimMat,.035,-.065,.055);
+const leftLeg=new THREE.Group();leftLeg.position.set(-.19,1.03,0);player.add(leftLeg);
+capsule(leftLeg,.135,.29,uniform,0,-.22,0);
+part(leftLeg,new THREE.BoxGeometry(.28,.13,.29),uniformLight,0,-.39,0);
+const leftShin=new THREE.Group();leftShin.position.set(0,-.42,0);leftLeg.add(leftShin);
+capsule(leftShin,.115,.28,uniform,0,-.17,0);
+part(leftShin,new THREE.BoxGeometry(.26,.2,.39),bootMat,0,-.39,.065);
+part(leftShin,new THREE.BoxGeometry(.27,.055,.4),darkUniform,0,-.47,.065);
+const rightLeg=new THREE.Group();rightLeg.position.set(.19,1.03,0);player.add(rightLeg);
+capsule(rightLeg,.135,.29,uniform,0,-.22,0);
+part(rightLeg,new THREE.BoxGeometry(.28,.13,.29),uniformLight,0,-.39,0);
+const rightShin=new THREE.Group();rightShin.position.set(0,-.42,0);rightLeg.add(rightShin);
+capsule(rightShin,.115,.28,uniform,0,-.17,0);
+part(rightShin,new THREE.BoxGeometry(.26,.2,.39),bootMat,0,-.39,.065);
+part(rightShin,new THREE.BoxGeometry(.27,.055,.4),darkUniform,0,-.47,.065);
 
 player.position.set(militaryBase.spawn.x,heightAt(militaryBase.spawn.x,militaryBase.spawn.z),militaryBase.spawn.z);
 const rankOptions=['Recruta','Soldado','Cabo','3º Sargento','2º Sargento','1º Sargento','Subtenente','Aspirante','2º Tenente','1º Tenente','Capitão','Major','Tenente-Coronel','Coronel','General'];
@@ -372,8 +408,10 @@ function applyQuality(){const ratio=quality?Math.min(devicePixelRatio,1.5):Math.
 document.querySelector('#quality').addEventListener('click',()=>{quality=!quality;applyQuality();});
 
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
- const forward=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stickVector.y));
- const side=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stickVector.x));
+ const rawForward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stickVector.y;
+ const rawSide=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stickVector.x;
+ const forward=Math.abs(rawForward)<.12?0:THREE.MathUtils.clamp(rawForward,-1,1);
+ const side=Math.abs(rawSide)<.12?0:THREE.MathUtils.clamp(rawSide,-1,1);
  const moving=forward!==0||side!==0;
  if(keys.Space)jump();
  const sprinting=touchSprinting||keys.ShiftLeft||keys.ShiftRight;
@@ -381,9 +419,10 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  let inputX=(-Math.sin(yaw)*forward+Math.cos(yaw)*side);
  let inputZ=(-Math.cos(yaw)*forward-Math.sin(yaw)*side);
  const inputLength=Math.hypot(inputX,inputZ);if(inputLength>1){inputX/=inputLength;inputZ/=inputLength;}
- const maxSpeed=sprinting?7.2:5.0,acceleration=moving?(sprinting?19:17):23;
- horizontalVelocity.x=THREE.MathUtils.damp(horizontalVelocity.x,inputX*maxSpeed,acceleration,dt);
- horizontalVelocity.y=THREE.MathUtils.damp(horizontalVelocity.y,inputZ*maxSpeed,acceleration,dt);
+ const maxSpeed=sprinting?6.1:4.25;
+ const response=moving? (grounded?13:4.5):(grounded?18:1.8);
+ horizontalVelocity.x=THREE.MathUtils.damp(horizontalVelocity.x,inputX*maxSpeed,response,dt);
+ horizontalVelocity.y=THREE.MathUtils.damp(horizontalVelocity.y,inputZ*maxSpeed,response,dt);
  let nextX=THREE.MathUtils.clamp(player.position.x+horizontalVelocity.x*dt,-88,88);
  let nextZ=THREE.MathUtils.clamp(player.position.z+horizontalVelocity.y*dt,-88,88);
  for(const obstacle of treeObstacles){const dx=nextX-obstacle.x,dz=nextZ-obstacle.z,min=playerRadius+obstacle.radius,d=Math.hypot(dx,dz);if(d<min&&d>.0001){nextX=obstacle.x+dx/d*min;nextZ=obstacle.z+dz/d*min;}}
@@ -398,13 +437,28 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const groundY=heightAt(player.position.x,player.position.z);
  verticalVelocity-=gravity*dt;player.position.y+=verticalVelocity*dt;
  if(player.position.y<=groundY){player.position.y=groundY;verticalVelocity=0;grounded=true;}else grounded=false;
- if(moving){const desiredRotation=Math.atan2(inputX,-inputZ);let angleDelta=Math.atan2(Math.sin(desiredRotation-player.rotation.y),Math.cos(desiredRotation-player.rotation.y));player.rotation.y+=angleDelta*Math.min(1,dt*12);const swing=grounded?Math.sin(performance.now()*(sprinting?.016:.011))*(sprinting?.68:.46):0;leftLeg.rotation.x=swing;rightLeg.rotation.x=-swing;leftArm.rotation.x=-swing*.72;rightArm.rotation.x=swing*.72;}
- else{leftLeg.rotation.x=THREE.MathUtils.damp(leftLeg.rotation.x,0,10,dt);rightLeg.rotation.x=THREE.MathUtils.damp(rightLeg.rotation.x,0,10,dt);leftArm.rotation.x=THREE.MathUtils.damp(leftArm.rotation.x,0,10,dt);rightArm.rotation.x=THREE.MathUtils.damp(rightArm.rotation.x,0,10,dt);}
- cameraOffset.set(Math.sin(yaw)*6.4,3.45,Math.cos(yaw)*6.4);
+ const speedNow=Math.hypot(horizontalVelocity.x,horizontalVelocity.y);
+ if(moving&&speedNow>.12){
+  const desiredRotation=Math.atan2(inputX,-inputZ);
+  const angleDelta=Math.atan2(Math.sin(desiredRotation-player.rotation.y),Math.cos(desiredRotation-player.rotation.y));
+  player.rotation.y+=angleDelta*(1-Math.exp(-dt*10));
+ }
+ const walkCycle=performance.now()*.009*Math.min(1,speedNow/3.2);
+ const stride=grounded&&moving?Math.sin(walkCycle)*(sprinting?.62:.43):0;
+ const idle=grounded&&!moving?Math.sin(performance.now()*.0018)*.018:0;
+ leftLeg.rotation.x=THREE.MathUtils.damp(leftLeg.rotation.x,stride,14,dt);
+ rightLeg.rotation.x=THREE.MathUtils.damp(rightLeg.rotation.x,-stride,14,dt);
+ leftArm.rotation.x=THREE.MathUtils.damp(leftArm.rotation.x,-stride*.72+idle,12,dt);
+ rightArm.rotation.x=THREE.MathUtils.damp(rightArm.rotation.x,stride*.72-idle,12,dt);
+ leftForearm.rotation.x=THREE.MathUtils.damp(leftForearm.rotation.x,moving?-.12:0,10,dt);
+ rightForearm.rotation.x=THREE.MathUtils.damp(rightForearm.rotation.x,moving?-.12:0,10,dt);
+ body.position.y=THREE.MathUtils.damp(body.position.y,grounded&&moving?Math.abs(Math.sin(walkCycle*2))*.035:0,12,dt);
+ body.rotation.z=THREE.MathUtils.damp(body.rotation.z,moving?-side*.055:0,8,dt);
+ cameraOffset.set(Math.sin(yaw)*6.0,3.15,Math.cos(yaw)*6.0);
  followTarget.set(player.position.x+cameraOffset.x,player.position.y+cameraOffset.y,player.position.z+cameraOffset.z);
- camera.position.lerp(followTarget,1-Math.pow(.001,dt));
- const target=new THREE.Vector3(player.position.x-Math.sin(yaw)*4.2,player.position.y+1.45,player.position.z-Math.cos(yaw)*4.2);
- camera.lookAt(target);camera.rotateX(pitch*.38);rankTag.quaternion.copy(camera.quaternion);
+ camera.position.lerp(followTarget,1-Math.exp(-dt*5.5));
+ const target=new THREE.Vector3(player.position.x-Math.sin(yaw)*3.5,player.position.y+1.48,player.position.z-Math.cos(yaw)*3.5);
+ camera.lookAt(target);camera.rotateX(pitch*.32);rankTag.quaternion.copy(camera.quaternion);
  renderer.render(scene,camera);frames++;if(performance.now()-stamp>1000){document.querySelector('#fps').textContent=frames+' FPS';frames=0;stamp=performance.now();}}
 function resizeGame(){const width=Math.max(1,root.clientWidth||document.documentElement.clientWidth||innerWidth);const height=Math.max(1,root.clientHeight||document.documentElement.clientHeight||innerHeight);camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';}
 addEventListener('resize',resizeGame,{passive:true});
