@@ -20,7 +20,7 @@ export function createCigsForest(scene, heightAt) {
   const pathMat = mat(0x88775a), pathEdge = mat(0x4c5d3a);
 
   // Trilha de terra batida com pequenas curvas e bordas orgânicas.
-  const isCampusClear = (x, z) => x > -84 && x < -31 && z > 53 && z < 88;
+  const isCampusClear = (x, z) => x > -84 && x < -31 && z > 47 && z < 88;
 
   const pathPoints = [
     [-48,12],[-48,20],[-46.8,27],[-48.5,34],[-48,42],[-48,50]
