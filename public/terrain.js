@@ -298,22 +298,27 @@ const settingsToggle=document.querySelector('#settings-toggle'),settingsMenu=doc
 settingsToggle?.addEventListener('click',()=>settingsMenu?.classList.toggle('settings-hidden'));
 const inventory=document.querySelector('#player-inventory'),inventoryOption=document.querySelector('#inventory-option');
 let inventoryOpen=false,selectedInventoryItem='radio';
-function setInventoryOpen(open){inventoryOpen=open;inventory?.classList.toggle('inventory-hidden',!open);settingsMenu?.classList.add('settings-hidden');inventoryOption?.classList.toggle('option-active',open);heldRadio.visible=open&&selectedInventoryItem==='radio';}
+function setInventoryOpen(open){inventoryOpen=open;inventory?.classList.toggle('inventory-hidden',!open);settingsMenu?.classList.add('settings-hidden');inventoryOption?.classList.toggle('option-active',open);}
 inventoryOption?.addEventListener('click',()=>setInventoryOpen(!inventoryOpen));
 document.querySelectorAll('.inventory-slot').forEach(slot=>slot.addEventListener('click',()=>{
  document.querySelectorAll('.inventory-slot').forEach(x=>x.classList.toggle('selected',x===slot));
- selectedInventoryItem=slot.dataset.item||'';heldRadio.visible=selectedInventoryItem==='radio';
+ selectedInventoryItem=slot.dataset.item||'';
+ heldRadio.visible=selectedInventoryItem==='radio';
+ if(typeof tabletProp!=='undefined')tabletProp.visible=selectedInventoryItem==='tablet'&&!tablet.classList.contains('tablet-hidden');
+ setInventoryOpen(false);
 }));
 heldRadio.visible=false;
 
 const rankTag=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.58),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rankCanvas),transparent:true,depthTest:false,side:THREE.DoubleSide}));
 rankTag.position.set(0,2.85,0);player.add(rankTag);
-const tablet=document.querySelector('#command-tablet'),tabletOpen=document.querySelector('#tablet-open');
+const tablet=document.querySelector('#command-tablet');
 const tabletProp=new THREE.Group();player.add(tabletProp);tabletProp.position.set(0,1.48,-.48);tabletProp.rotation.x=-.18;tabletProp.visible=false;
 const tabletFrame=new THREE.Mesh(new THREE.BoxGeometry(.72,.48,.055),new THREE.MeshStandardMaterial({color:0x252b25,metalness:.65,roughness:.35}));tabletProp.add(tabletFrame);const tabletScreen=new THREE.Mesh(new THREE.PlaneGeometry(.64,.40),new THREE.MeshBasicMaterial({color:0x526b4b}));tabletScreen.position.z=.031;tabletProp.add(tabletScreen);
-const openTablet=()=>{tablet.classList.remove('tablet-hidden');tabletOpen.classList.add('tablet-button-hidden');tabletProp.visible=true;leftArm.rotation.x=-.7;rightArm.rotation.x=-.7;};
-const closeTablet=()=>{tablet.classList.add('tablet-hidden');tabletOpen.classList.remove('tablet-button-hidden');selectingIndividual=false;tabletProp.visible=false;leftArm.rotation.x=0;rightArm.rotation.x=0;};
-tabletOpen?.addEventListener('click',openTablet);document.querySelector('#tablet-close')?.addEventListener('click',closeTablet);
+let tabletEquipped=false;
+const openTablet=()=>{if(selectedInventoryItem!=='tablet')return;tabletEquipped=true;tablet.classList.remove('tablet-hidden');tabletProp.visible=true;leftArm.rotation.x=-.7;rightArm.rotation.x=-.7;};
+const closeTablet=()=>{tablet.classList.add('tablet-hidden');selectingIndividual=false;tabletProp.visible=selectedInventoryItem==='tablet';leftArm.rotation.x=0;rightArm.rotation.x=0;};
+renderer.domElement.addEventListener('pointerdown',e=>{if(selectedInventoryItem==='tablet'&&tablet.classList.contains('tablet-hidden')){e.preventDefault();e.stopPropagation();openTablet();}},true);
+document.querySelector('#tablet-close')?.addEventListener('click',closeTablet);
 document.querySelectorAll('.tablet-tabs [data-tab]').forEach(btn=>btn.addEventListener('click',()=>{
  document.querySelectorAll('.tablet-tabs button').forEach(x=>x.classList.toggle('tab-active',x===btn));
  document.querySelectorAll('.tablet-page').forEach(x=>x.classList.toggle('page-active',x.id==='page-'+btn.dataset.tab));
