@@ -84,7 +84,7 @@ export function createCigsWorldExpansion(scene, heightAt) {
   const underCounts=[0,0,0,0];let ec=0,pc=0,plc=0;
   for(let i=0;i<(reducedDetail?110:210);i++){
     const x=(random()-.5)*660,z=(random()-.5)*660;
-    const clear=(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145)||(x>-86&&x<-29&&z>45&&z<90)||(x>-5&&x<82&&z>-88&&z<12)||(x>-108&&x<18&&z>-80&&z<10)||(x>-168&&x<-42&&z>145&&z<258)||(x>-168&&x<-42&&z>145&&z<258);
+    const clear=(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145)||(x>-86&&x<-29&&z>45&&z<90)||(x>-5&&x<82&&z>-88&&z<12)||(x>-108&&x<18&&z>-80&&z<10)||(x>-168&&x<-42&&z>145&&z<258);
     if(clear||Math.abs(x-riverX(z))<17)continue;
     const y=heightAt(x,z),h=18+random()*15,r=4+random()*4;
     dummy.position.set(x,y+h/2,z);dummy.scale.set(.8+random()*.6,h,.8+random()*.6);dummy.rotation.set(0,random()*6.28,0);dummy.updateMatrix();emergent.setMatrixAt(ec,dummy.matrix);
