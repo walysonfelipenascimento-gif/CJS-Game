@@ -36,8 +36,9 @@ export function createCigsWorldExpansion(scene, heightAt) {
     const inCampus = x > -86 && x < -29 && z > 45 && z < 90;
     const inDormitoryDistrict = x > -145 && x < -48 && z > 90 && z < 145;
     const inActivityDistrict = x > -300 && x < -170 && z > 120 && z < 275;
+    const inSupportDistrict = x > -225 && x < -128 && z > 43 && z < 111;
     const inRiverCorridor = Math.abs(x - riverX(z)) < 15;
-    if (inTown || inOldBase || inCampus || inDormitoryDistrict || inActivityDistrict || inRiverCorridor) continue;
+    if (inTown || inOldBase || inCampus || inDormitoryDistrict || inActivityDistrict || inSupportDistrict || inRiverCorridor) continue;
     // Árvores periféricas mais densas e com tamanhos variados.
     const y = heightAt(x, z);
     const h = 8 + random() * 16;
