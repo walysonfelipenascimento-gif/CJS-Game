@@ -104,10 +104,9 @@ export function createCigsCampus(scene, heightAt) {
   const doorState = { open: false, target: 0 };
   const toggleDoor = () => {
     doorState.open = !doorState.open; doorState.target = doorState.open ? -1.25 : 0;
-  });
-  addInteractable(rightDoor, 'Porta principal', 'Toque para abrir ou fechar a entrada', () => {
-    doorState.open = !doorState.open; doorState.target = doorState.open ? 1.25 : 0;
-  });
+  };
+  addInteractable(leftDoor, 'Porta principal', 'Toque para abrir ou fechar a entrada', toggleDoor);
+  addInteractable(rightDoor, 'Porta principal', 'Toque para abrir ou fechar a entrada', toggleDoor);
   doors.push({ group: doorGroup, pivot: rightDoorPivot, state: doorState });
 
   // Interior reception and circulation hall.
