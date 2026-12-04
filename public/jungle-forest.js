@@ -91,10 +91,14 @@ export function createCigsForest(scene, heightAt) {
     const y=heightAt(x,z),h=7+random()*10,scale=.75+random()*.8;
     dummy.position.set(x,y+h/2,z);dummy.scale.set(scale,h,scale);dummy.rotation.set(0,random()*6.28,0);dummy.updateMatrix();
     trunkMesh.setMatrixAt(count,dummy.matrix);
-    const crownIndex=Math.floor(random()*crownMeshes.length);
     dummy.position.set(x+(random()-.5)*2,y+h*.78,z+(random()-.5)*2);
-    const r=2.7+random()*2.7;dummy.scale.set(r*1.15,r*.8,r);dummy.rotation.set(0,random()*6.28,0);dummy.updateMatrix();
-    crownMeshes[crownIndex].setMatrixAt(count,dummy.matrix);
+    const r=2.7+random()*2.7;
+    // Three overlapping canopy layers create a richer silhouette without extra draw calls.
+    for(let layer=0;layer<crownMeshes.length;layer++){
+      dummy.scale.set(r*(1.12-layer*.12),r*(.76-layer*.08),r*(1.08-layer*.1));
+      dummy.rotation.set(0,random()*6.28,0);dummy.updateMatrix();
+      crownMeshes[layer].setMatrixAt(count,dummy.matrix);
+    }
     obstacles.push({x,z,radius:scale*.62});
     count++;
   }
