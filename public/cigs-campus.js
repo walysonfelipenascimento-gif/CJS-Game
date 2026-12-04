@@ -97,8 +97,10 @@ export function createCigsCampus(scene, heightAt) {
 
   // Door leaves rotate from their hinges and are genuinely clickable.
   const doorGroup = new THREE.Group(); doorGroup.position.set(bx - 1.65, baseY + .34, frontZ + .08); root.add(doorGroup);
-  const leftDoor = box(1.58, 2.85, .16, mats.glass, .79, 1.425, 0);
+  const leftDoor = box(doorGroup, 1.58, 2.85, .16, mats.glass, .79, 1.425, 0);
   const rightDoorPivot = new THREE.Group(); rightDoorPivot.position.set(3.3, 0, 0); doorGroup.add(rightDoorPivot);
+  box(root, 3.18, 2.85, .12, mats.glassBright, bx - 3.25, baseY + 1.765, frontZ + .02);
+  box(root, 3.18, 2.85, .12, mats.glassBright, bx + 3.25, baseY + 1.765, frontZ + .02);
   const rightDoor = box(rightDoorPivot, 1.58, 2.85, .16, mats.glass, -.79, 1.425, 0);
   box(doorGroup, .08, 2.95, .2, mats.gold, 1.65, 1.475, 0);
   const doorState = { open: false, target: 0 };
