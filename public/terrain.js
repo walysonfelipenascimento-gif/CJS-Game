@@ -7,6 +7,7 @@ import { createCigsDormitories } from './cigs-dormitories.js';
 import { createCigsActivityCourse } from './cigs-activity-course.js';
 import { createCigsSupportComplex } from './cigs-support-complex.js';
 import { createCigsDiningInterior } from './cigs-dining-interior.js';
+import { createCigsCommunityCenter } from './cigs-community-center.js';
 
 const root=document.querySelector('#game');
 const rotateButton=document.querySelector('#rotate-button');
@@ -225,6 +226,7 @@ const cigsDormitories=createCigsDormitories(scene,heightAt);
 const cigsActivityCourse=createCigsActivityCourse(scene,heightAt);
 const cigsSupportComplex=createCigsSupportComplex(scene,heightAt);
 const cigsDiningInterior=createCigsDiningInterior(scene,heightAt);
+const cigsCommunityCenter=createCigsCommunityCenter(scene,heightAt);
 const worldRaycaster=new THREE.Raycaster();
 const worldPointer=new THREE.Vector2();
 
@@ -492,7 +494,7 @@ function resetStick(){stickVector.x=0;stickVector.y=0;stickKnob.style.left='50%'
 function endPointer(e){if(e.pointerId===movePointer){movePointer=null;resetStick();}if(e.pointerId===cameraPointer)cameraPointer=null;}
 renderer.domElement.addEventListener('click',e=>{
  worldPointer.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
- const used=cigsCampus.interact(worldRaycaster,worldPointer,camera)||cigsDormitories.interact(worldRaycaster,worldPointer,camera)||cigsExpansion.interact(worldRaycaster,worldPointer,camera,player)||cigsSupportComplex.interact(worldRaycaster,worldPointer,camera)||cigsDiningInterior.interact(worldRaycaster,worldPointer,camera);
+ const used=cigsCampus.interact(worldRaycaster,worldPointer,camera)||cigsDormitories.interact(worldRaycaster,worldPointer,camera)||cigsExpansion.interact(worldRaycaster,worldPointer,camera,player)||cigsSupportComplex.interact(worldRaycaster,worldPointer,camera)||cigsDiningInterior.interact(worldRaycaster,worldPointer,camera)||cigsCommunityCenter.interact(worldRaycaster,worldPointer,camera);
  if(!used&&!isTouch&&welcome?.style.display==='none')renderer.domElement.requestPointerLock?.();
 });
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-.9,Math.min(.65,pitch));}});
@@ -542,7 +544,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  let nextX=THREE.MathUtils.clamp(player.position.x+horizontalVelocity.x*dt,-340,340);
  let nextZ=THREE.MathUtils.clamp(player.position.z+horizontalVelocity.y*dt,-340,340);
  for(const obstacle of treeObstacles){const dx=nextX-obstacle.x,dz=nextZ-obstacle.z,min=playerRadius+obstacle.radius,d=Math.hypot(dx,dz);if(d<min&&d>.0001){nextX=obstacle.x+dx/d*min;nextZ=obstacle.z+dz/d*min;}}
- for(const obstacle of [...buildingObstacles,...militaryBase.obstacles,...cigsForest.obstacles,...cigsCampus.obstacles,...cigsExpansion.obstacles,...cigsDormitories.obstacles,...cigsActivityCourse.obstacles,...cigsSupportComplex.obstacles,...cigsDiningInterior.obstacles]){
+ for(const obstacle of [...buildingObstacles,...militaryBase.obstacles,...cigsForest.obstacles,...cigsCampus.obstacles,...cigsExpansion.obstacles,...cigsDormitories.obstacles,...cigsActivityCourse.obstacles,...cigsSupportComplex.obstacles,...cigsDiningInterior.obstacles,...cigsCommunityCenter.obstacles]){
   const nearestX=THREE.MathUtils.clamp(nextX,obstacle.x-obstacle.halfW,obstacle.x+obstacle.halfW);
   const nearestZ=THREE.MathUtils.clamp(nextZ,obstacle.z-obstacle.halfD,obstacle.z+obstacle.halfD);
   const dx=nextX-nearestX,dz=nextZ-nearestZ,d=Math.hypot(dx,dz);
