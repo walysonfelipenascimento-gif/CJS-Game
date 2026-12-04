@@ -204,24 +204,35 @@ const militaryBase=createMilitaryBase(scene);
 
 // Character model: stylized, detailed field uniform with articulated limbs and equipment.
 const player=new THREE.Group();scene.add(player);
-const uniform=new THREE.MeshStandardMaterial({color:0x46583b,roughness:.92});
-const uniformLight=new THREE.MeshStandardMaterial({color:0x586b45,roughness:.95});
-const darkUniform=new THREE.MeshStandardMaterial({color:0x263629,roughness:1});
-const skin=new THREE.MeshStandardMaterial({color:0xb98b68,roughness:.88});
-const helmetMat=new THREE.MeshStandardMaterial({color:0x344b34,roughness:.78});
-const bootMat=new THREE.MeshStandardMaterial({color:0x202820,roughness:.96});
-const trimMat=new THREE.MeshStandardMaterial({color:0x9b8b5e,roughness:.8});
-const patchMat=new THREE.MeshStandardMaterial({color:0x243c2a,roughness:1});
+// Procedural woodland camouflage texture, inspired by the supplied E.B. character reference.
+const camoCanvas=document.createElement('canvas');camoCanvas.width=256;camoCanvas.height=256;
+const camoCtx=camoCanvas.getContext('2d');
+camoCtx.fillStyle='#596044';camoCtx.fillRect(0,0,256,256);
+const camoColors=['#263b2b','#34452d','#77704b','#454b36','#202c25'];
+for(let i=0;i<150;i++){
+ const x=Math.random()*256,y=Math.random()*256,w=9+Math.random()*42,h=5+Math.random()*24;
+ camoCtx.fillStyle=camoColors[Math.floor(Math.random()*camoColors.length)];
+ camoCtx.beginPath();camoCtx.moveTo(x,y);camoCtx.lineTo(x+w*.55,y-h*.25);camoCtx.lineTo(x+w,y+h*.25);camoCtx.lineTo(x+w*.55,y+h);camoCtx.lineTo(x-w*.18,y+h*.7);camoCtx.closePath();camoCtx.fill();
+}
+const camoTexture=new THREE.CanvasTexture(camoCanvas);camoTexture.colorSpace=THREE.SRGBColorSpace;camoTexture.wrapS=camoTexture.wrapT=THREE.RepeatWrapping;camoTexture.repeat.set(1.4,1.4);
+const uniform=new THREE.MeshStandardMaterial({map:camoTexture,color:0xffffff,roughness:1});
+const uniformLight=new THREE.MeshStandardMaterial({map:camoTexture,color:0xd2d2bd,roughness:1});
+const darkUniform=new THREE.MeshStandardMaterial({color:0x263329,roughness:1});
+const skin=new THREE.MeshStandardMaterial({color:0xc69b78,roughness:.88});
+const helmetMat=new THREE.MeshStandardMaterial({map:camoTexture,color:0xd0d0bd,roughness:1});
+const bootMat=new THREE.MeshStandardMaterial({color:0x171c18,roughness:.96});
+const trimMat=new THREE.MeshStandardMaterial({color:0x766b4c,roughness:.8});
+const patchMat=new THREE.MeshStandardMaterial({color:0x263c2b,roughness:1});
 function part(parent,geo,mat,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function capsule(parent,radius,length,mat,x,y,z){return part(parent,new THREE.CapsuleGeometry(radius,length,4,8),mat,x,y,z);}
 const body=new THREE.Group();player.add(body);
-capsule(body,.31,.43,uniform,0,1.48,0);
-part(body,new THREE.BoxGeometry(.68,.22,.38),darkUniform,0,1.22,0);
-part(body,new THREE.BoxGeometry(.64,.48,.39),darkUniform,0,1.51,.045);
-part(body,new THREE.BoxGeometry(.46,.38,.035),uniformLight,0,1.55,.25);
-part(body,new THREE.BoxGeometry(.12,.52,.035),trimMat,-.17,1.53,.275);
-part(body,new THREE.BoxGeometry(.12,.52,.035),trimMat,.17,1.53,.275);
-part(body,new THREE.BoxGeometry(.7,.12,.43),trimMat,0,1.18,.015);
+// Classic blocky Roblox proportions: broad square torso, rectangular hips and limbs.
+part(body,new THREE.BoxGeometry(.72,.62,.38),uniform,0,1.51,.015);
+part(body,new THREE.BoxGeometry(.68,.22,.39),uniform,0,1.18,.015);
+part(body,new THREE.BoxGeometry(.12,.48,.025),darkUniform,-.2,1.52,.215);
+part(body,new THREE.BoxGeometry(.12,.48,.025),darkUniform,.2,1.52,.215);
+part(body,new THREE.BoxGeometry(.7,.075,.42),trimMat,0,1.25,.018);
+part(body,new THREE.BoxGeometry(.68,.11,.405),darkUniform,0,1.18,.018);
 for(const x of [-.23,.23]){
  part(body,new THREE.BoxGeometry(.19,.22,.12),uniformLight,x,1.43,.25);
  part(body,new THREE.BoxGeometry(.2,.2,.13),darkUniform,x,1.43,.32);
@@ -234,25 +245,34 @@ part(body,new THREE.BoxGeometry(.18,.11,.035),trimMat,0,1.18,.245);
 part(body,new THREE.CylinderGeometry(.045,.045,.045,12),trimMat,0,1.18,.29);
 part(body,new THREE.CylinderGeometry(.12,.14,.16,10),skin,0,1.99,0);
 const head=new THREE.Group();head.position.set(0,2.18,0);body.add(head);
-part(head,new THREE.SphereGeometry(.225,18,14),skin,0,0,0,1,.98,.9);
-part(head,new THREE.SphereGeometry(.245,18,12),helmetMat,0,.105,-.005,1,.58,1);
-part(head,new THREE.CylinderGeometry(.25,.25,.035,18),helmetMat,0,.015,0);
-part(head,new THREE.BoxGeometry(.34,.045,.055),darkUniform,0,-.07,.195);
-for(const x of [-.078,.078])part(head,new THREE.SphereGeometry(.018,8,8),darkUniform,x,-.015,.199);
-part(head,new THREE.BoxGeometry(.035,.065,.04),skin,0,-.045,.205);
-part(head,new THREE.BoxGeometry(.055,.018,.018),darkUniform,0,-.105,.198);
+// Squared-off head and boonie hat with a wide, flat brim.
+part(head,new THREE.BoxGeometry(.43,.48,.39),skin,0,0,0);
+part(head,new THREE.BoxGeometry(.46,.16,.43),helmetMat,0,.235,-.005);
+part(head,new THREE.CylinderGeometry(.255,.255,.035,24),helmetMat,0,.17,0);
+part(head,new THREE.BoxGeometry(.48,.055,.47),helmetMat,0,.155,-.005);
+part(head,new THREE.BoxGeometry(.22,.12,.025),darkUniform,0,.23,.222);
+// Dark wraparound sunglasses.
+part(head,new THREE.BoxGeometry(.205,.105,.035),new THREE.MeshStandardMaterial({color:0x080b0b,roughness:.22,metalness:.15}),-.105,.025,.211);
+part(head,new THREE.BoxGeometry(.205,.105,.035),new THREE.MeshStandardMaterial({color:0x080b0b,roughness:.22,metalness:.15}),.105,.025,.211);
+part(head,new THREE.BoxGeometry(.045,.025,.035),darkUniform,0,.035,.219);
+part(head,new THREE.BoxGeometry(.018,.11,.025),darkUniform,-.218,.02,.19);
+part(head,new THREE.BoxGeometry(.018,.11,.025),darkUniform,.218,.02,.19);
+// Small serious curved mouth.
+const mouth=part(head,new THREE.BoxGeometry(.13,.018,.018),darkUniform,0,-.17,.205);mouth.rotation.z=.12;
 for(const x of [-.235,.235])part(head,new THREE.SphereGeometry(.055,10,8),skin,x,-.01,0);
 const leftArm=new THREE.Group();leftArm.position.set(-.39,1.78,0);body.add(leftArm);
-part(leftArm,new THREE.SphereGeometry(.17,12,10),uniformLight,0,0,0,1,.85,1);
-capsule(leftArm,.115,.28,uniform,0,-.23,0);
+const shoulderInsignia=part(leftArm,new THREE.BoxGeometry(.12,.13,.025),new THREE.MeshStandardMaterial({color:0xd6d9cf,roughness:.7}),-.13,-.02,.177);
+part(leftArm,new THREE.BoxGeometry(.055,.095,.012),new THREE.MeshStandardMaterial({color:0x376ba0,roughness:.65}),-.13,-.02,.194);
+part(leftArm,new THREE.BoxGeometry(.34,.34,.34),uniform,0,0,0);
+part(leftArm,new THREE.BoxGeometry(.31,.29,.31),uniform,0,-.3,0);
 const leftForearm=new THREE.Group();leftForearm.position.set(0,-.43,0);leftArm.add(leftForearm);
-capsule(leftForearm,.105,.27,uniformLight,0,-.18,0);
+part(leftForearm,new THREE.BoxGeometry(.29,.34,.3),uniform,0,-.18,0);
 part(leftForearm,new THREE.SphereGeometry(.095,10,8),skin,0,-.39,.025);
 const rightArm=new THREE.Group();rightArm.position.set(.39,1.78,0);body.add(rightArm);
-part(rightArm,new THREE.SphereGeometry(.17,12,10),uniformLight,0,0,0,1,.85,1);
-capsule(rightArm,.115,.28,uniform,0,-.23,0);
+part(rightArm,new THREE.BoxGeometry(.34,.34,.34),uniform,0,0,0);
+part(rightArm,new THREE.BoxGeometry(.31,.29,.31),uniform,0,-.3,0);
 const rightForearm=new THREE.Group();rightForearm.position.set(0,-.43,0);rightArm.add(rightForearm);
-capsule(rightForearm,.105,.27,uniformLight,0,-.18,0);
+part(rightForearm,new THREE.BoxGeometry(.29,.34,.3),uniform,0,-.18,0);
 part(rightForearm,new THREE.SphereGeometry(.095,10,8),skin,0,-.39,.025);
 const heldRadio=new THREE.Group();rightForearm.add(heldRadio);heldRadio.position.set(.035,-.38,.12);heldRadio.rotation.set(-.18,.08,-.12);heldRadio.visible=false;
 part(heldRadio,new THREE.BoxGeometry(.19,.31,.095),new THREE.MeshStandardMaterial({color:0x26332b,roughness:.72}),0,0,0);
@@ -260,17 +280,17 @@ part(heldRadio,new THREE.BoxGeometry(.12,.075,.008),new THREE.MeshBasicMaterial(
 part(heldRadio,new THREE.CylinderGeometry(.009,.012,.13,6),trimMat,-.055,.21,0);
 part(heldRadio,new THREE.BoxGeometry(.045,.035,.018),trimMat,.035,-.065,.055);
 const leftLeg=new THREE.Group();leftLeg.position.set(-.19,1.03,0);player.add(leftLeg);
-capsule(leftLeg,.135,.29,uniform,0,-.22,0);
-part(leftLeg,new THREE.BoxGeometry(.28,.13,.29),uniformLight,0,-.39,0);
+part(leftLeg,new THREE.BoxGeometry(.37,.42,.37),uniform,0,-.22,0);
+part(leftLeg,new THREE.BoxGeometry(.37,.12,.37),darkUniform,0,-.45,0);
 const leftShin=new THREE.Group();leftShin.position.set(0,-.42,0);leftLeg.add(leftShin);
-capsule(leftShin,.115,.28,uniform,0,-.17,0);
+part(leftShin,new THREE.BoxGeometry(.35,.38,.35),uniform,0,-.17,0);
 part(leftShin,new THREE.BoxGeometry(.26,.2,.39),bootMat,0,-.39,.065);
 part(leftShin,new THREE.BoxGeometry(.27,.055,.4),darkUniform,0,-.47,.065);
 const rightLeg=new THREE.Group();rightLeg.position.set(.19,1.03,0);player.add(rightLeg);
-capsule(rightLeg,.135,.29,uniform,0,-.22,0);
-part(rightLeg,new THREE.BoxGeometry(.28,.13,.29),uniformLight,0,-.39,0);
+part(rightLeg,new THREE.BoxGeometry(.37,.42,.37),uniform,0,-.22,0);
+part(rightLeg,new THREE.BoxGeometry(.37,.12,.37),darkUniform,0,-.45,0);
 const rightShin=new THREE.Group();rightShin.position.set(0,-.42,0);rightLeg.add(rightShin);
-capsule(rightShin,.115,.28,uniform,0,-.17,0);
+part(rightShin,new THREE.BoxGeometry(.35,.38,.35),uniform,0,-.17,0);
 part(rightShin,new THREE.BoxGeometry(.26,.2,.39),bootMat,0,-.39,.065);
 part(rightShin,new THREE.BoxGeometry(.27,.055,.4),darkUniform,0,-.47,.065);
 
