@@ -29,7 +29,6 @@ export function createCigsSupportComplex(scene,heightAt){
   box(w,.24,d,M.floor,x,y+.12,z);
   // Four perimeter walls, with a wide central doorway on the front.
   box(w,h,.42,M.wall,x,y+2.1,z+d/2);
-  box(w,h,.42,M.wall,x,y+2.1,z-d/2);
   box(.42,h,d,M.wall,x-w/2,y+2.1,z);
   box(.42,h,d,M.wall,x+w/2,y+2.1,z);
   addObs(x,z+d/2,w,.42);addObs(x-w/2,z,.42,d);addObs(x+w/2,z,.42,d);
@@ -67,7 +66,7 @@ export function createCigsSupportComplex(scene,heightAt){
   const doorL=box(2.45,2.9,.14,M.glass,x-1.25,y+1.48,front-.04);
   const doorR=box(2.45,2.9,.14,M.glass,x+1.25,y+1.48,front-.04);
   const state={open:false};
-  const toggle=()=>{state.open=!state.open;doorL.rotation.y=state.open?-.95:0;doorR.rotation.y=state.open?.95:0;notice(name,state.open?'Entrada aberta.':'Entrada fechada.');};
+  const toggle=()=>{state.open=!state.open;doorL.rotation.y=state.open?-.95:0;doorR.rotation.y=state.open ? .95 : 0;notice(name,state.open?'Entrada aberta.':'Entrada fechada.');};
   target(doorL,'Entrada de '+name,'Toque para abrir ou fechar',toggle);target(doorR,'Entrada de '+name,'Toque para abrir ou fechar',toggle);
   // Interior lights and planted forecourt.
   for(const dx of [-w/3,0,w/3]){const l=new THREE.PointLight(0xffd9a5,.38,11,2);l.position.set(x+dx,y+3.5,z);root.add(l);}
