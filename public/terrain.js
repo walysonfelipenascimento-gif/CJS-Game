@@ -212,7 +212,8 @@ for(const z of [-18,-52]){
 const militaryBase=createMilitaryBase(scene);
 const cigsForest=createCigsForest(scene,heightAt);
 const cigsCampus=createCigsCampus(scene,heightAt);
-const cigsExpansion=createCigsWorldExpansion(scene,heightAt);\nconst cigsDormitories=createCigsDormitories(scene,heightAt);
+const cigsExpansion=createCigsWorldExpansion(scene,heightAt);
+const cigsDormitories=createCigsDormitories(scene,heightAt);
 const worldRaycaster=new THREE.Raycaster();
 const worldPointer=new THREE.Vector2();
 
