@@ -509,7 +509,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const walkCycle=performance.now()*.009*Math.min(1,speedNow/3.2);
  const stride=grounded&&moving&&animationMode==='idle'?Math.sin(walkCycle)*(sprinting?.62:.43):0;
   const resting=animationMode==='rest',saluting=animationMode==='salute',handsup=animationMode==='handsup',holdingTablet=animationMode==='tablet'||(selectedInventoryItem==='tablet'&&tabletProp.visible);
-  const leftArmX=holdingTablet?-.92:saluting?-2.45:handsup?-2.8:resting?.12:-stride*.72+idle;
+  const leftArmX=holdingTablet?-.92:saluting?.08:handsup?-2.8:resting?.12:-stride*.72+idle;
   const rightArmX=holdingTablet?-.92:saluting?-2.45:handsup?-2.8:resting?.12:stride*.72-idle;
  const idle=grounded&&!moving?Math.sin(performance.now()*.0018)*.018:0;
  leftLeg.rotation.x=THREE.MathUtils.damp(leftLeg.rotation.x,stride,14,dt);
