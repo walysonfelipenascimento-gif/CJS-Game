@@ -481,7 +481,7 @@ function resetStick(){stickVector.x=0;stickVector.y=0;stickKnob.style.left='50%'
 function endPointer(e){if(e.pointerId===movePointer){movePointer=null;resetStick();}if(e.pointerId===cameraPointer)cameraPointer=null;}
 renderer.domElement.addEventListener('click',e=>{
  worldPointer.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
- const used=cigsCampus.interact(worldRaycaster,worldPointer,camera)||cigsDormitories.interact(worldRaycaster,worldPointer,camera);
+ const used=cigsCampus.interact(worldRaycaster,worldPointer,camera)||cigsDormitories.interact(worldRaycaster,worldPointer,camera)||cigsExpansion.interact(worldRaycaster,worldPointer,camera,player);
  if(!used&&!isTouch&&welcome?.style.display==='none')renderer.domElement.requestPointerLock?.();
 });
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-.9,Math.min(.65,pitch));}});
@@ -562,6 +562,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(animationMode!=='idle'&&animationMode!=='tablet'){horizontalVelocity.multiplyScalar(Math.exp(-dt*10));}
  body.position.y=THREE.MathUtils.damp(body.position.y,grounded&&moving?Math.abs(Math.sin(walkCycle*2))*.035:0,12,dt);
  body.rotation.z=THREE.MathUtils.damp(body.rotation.z,moving?-side*.055:0,8,dt);
+ cigsExpansion.drive(dt,keys,stickVector,player);
  cameraOffset.set(Math.sin(yaw)*6.0,3.15,Math.cos(yaw)*6.0);
  followTarget.set(player.position.x+cameraOffset.x,player.position.y+cameraOffset.y,player.position.z+cameraOffset.z);
  camera.position.lerp(followTarget,1-Math.exp(-dt*5.5));
