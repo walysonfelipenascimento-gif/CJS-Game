@@ -4,6 +4,7 @@ import { createCigsForest } from './jungle-forest.js';
 import { createCigsCampus } from './cigs-campus.js';
 import { createCigsWorldExpansion } from './cigs-world-expansion.js';
 import { createCigsDormitories } from './cigs-dormitories.js';
+import { createCigsActivityCourse } from './cigs-activity-course.js';
 
 const root=document.querySelector('#game');
 const rotateButton=document.querySelector('#rotate-button');
@@ -41,7 +42,9 @@ function heightAt(x,z){
  const campusBlend=THREE.MathUtils.smoothstep(campusEdge,-8,4);
  const dormEdge=Math.min(x+145,-48-x,z-90,145-z);
  const dormBlend=THREE.MathUtils.smoothstep(dormEdge,-8,4);
- return THREE.MathUtils.lerp(developed,-1.5,Math.max(campusBlend,dormBlend));
+ const activityEdge=Math.min(x+292,-178-x,z-125,265-z);
+ const activityBlend=THREE.MathUtils.smoothstep(activityEdge,-12,6);
+ return THREE.MathUtils.lerp(developed,-1.5,Math.max(campusBlend,dormBlend,activityBlend));
 }
 const terrainGeo=new THREE.PlaneGeometry(700,700,280,280);terrainGeo.rotateX(-Math.PI/2);
 const pos=terrainGeo.attributes.position;
@@ -214,6 +217,7 @@ const cigsForest=createCigsForest(scene,heightAt);
 const cigsCampus=createCigsCampus(scene,heightAt);
 const cigsExpansion=createCigsWorldExpansion(scene,heightAt);
 const cigsDormitories=createCigsDormitories(scene,heightAt);
+const cigsActivityCourse=createCigsActivityCourse(scene,heightAt);
 const worldRaycaster=new THREE.Raycaster();
 const worldPointer=new THREE.Vector2();
 
@@ -512,6 +516,7 @@ document.querySelector('#quality').addEventListener('click',()=>{quality=!qualit
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
  cigsCampus.update(dt);
  cigsExpansion.update(clock.elapsedTime);
+ cigsActivityCourse.update(dt,player);
  const rawForward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stickVector.y;
  const rawSide=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stickVector.x;
  const forward=Math.abs(rawForward)<.12?0:THREE.MathUtils.clamp(rawForward,-1,1);
@@ -530,7 +535,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  let nextX=THREE.MathUtils.clamp(player.position.x+horizontalVelocity.x*dt,-340,340);
  let nextZ=THREE.MathUtils.clamp(player.position.z+horizontalVelocity.y*dt,-340,340);
  for(const obstacle of treeObstacles){const dx=nextX-obstacle.x,dz=nextZ-obstacle.z,min=playerRadius+obstacle.radius,d=Math.hypot(dx,dz);if(d<min&&d>.0001){nextX=obstacle.x+dx/d*min;nextZ=obstacle.z+dz/d*min;}}
- for(const obstacle of [...buildingObstacles,...militaryBase.obstacles,...cigsForest.obstacles,...cigsCampus.obstacles,...cigsExpansion.obstacles,...cigsDormitories.obstacles]){
+ for(const obstacle of [...buildingObstacles,...militaryBase.obstacles,...cigsForest.obstacles,...cigsCampus.obstacles,...cigsExpansion.obstacles,...cigsDormitories.obstacles,...cigsActivityCourse.obstacles]){
   const nearestX=THREE.MathUtils.clamp(nextX,obstacle.x-obstacle.halfW,obstacle.x+obstacle.halfW);
   const nearestZ=THREE.MathUtils.clamp(nextZ,obstacle.z-obstacle.halfD,obstacle.z+obstacle.halfD);
   const dx=nextX-nearestX,dz=nextZ-nearestZ,d=Math.hypot(dx,dz);
