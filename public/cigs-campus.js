@@ -74,7 +74,7 @@ export function createCigsCampus(scene, heightAt) {
   box(root, bw, .18, bd, mats.floor, bx, baseY + .34, bz, { cast: false });
 
   // Exterior walls are split around a central double-door opening.
-  const frontZ = bz + bd / 2, backZ = bz - bd / 2;
+  const frontZ = bz - bd / 2, backZ = bz + bd / 2;
   box(root, bw, wallH, .42, mats.wall, bx, baseY + .28 + wallH / 2, backZ);
   box(root, 7.6, wallH, .42, mats.wall, bx - 8.7, baseY + .28 + wallH / 2, frontZ);
   box(root, 7.6, wallH, .42, mats.wall, bx + 8.7, baseY + .28 + wallH / 2, frontZ);
@@ -84,23 +84,23 @@ export function createCigsCampus(scene, heightAt) {
   obstacle(bx - 8.7, frontZ, 7.6, .42); obstacle(bx + 8.7, frontZ, 7.6, .42);
 
   // Covered entrance, structural columns and layered roof edge.
-  box(root, 10.2, .24, 3.5, mats.roof, bx, baseY + 4.35, frontZ + 1.35);
+  box(root, 10.2, .24, 3.5, mats.roof, bx, baseY + 4.35, frontZ - 1.35);
   for (const x of [bx - 4.8, bx + 4.8]) {
-    box(root, .38, 4.3, .38, mats.concrete, x, baseY + 2.15, frontZ + 2.7);
-    obstacle(x, frontZ + 2.7, .42, .42);
+    box(root, .38, 4.3, .38, mats.concrete, x, baseY + 2.15, frontZ - 2.7);
+    obstacle(x, frontZ - 2.7, .42, .42);
   }
   box(root, bw + .9, .24, bd + .9, mats.roof, bx, baseY + 4.18, bz);
   // A long skylight keeps the rooms legible from inside without an opaque ceiling.
   box(root, 12.5, .1, 2.1, mats.glassBright, bx, baseY + 4.28, bz - 1.5);
-  label('CIGS · ADMINISTRAÇÃO', 9.2, 1.05, bx, baseY + 3.15, frontZ + .225);
+  const adminSign = label('CIGS · ADMINISTRAÇÃO', 9.2, 1.05, bx, baseY + 3.15, frontZ - .225); adminSign.rotation.y = Math.PI;
   label('RECEPÇÃO', 3.5, .72, bx - 8.7, baseY + 2.75, frontZ + .23, '#efe5ca', '#405b42');
 
   // Door leaves rotate from their hinges and are genuinely clickable.
-  const doorGroup = new THREE.Group(); doorGroup.position.set(bx - 1.65, baseY + .34, frontZ + .08); root.add(doorGroup);
+  const doorGroup = new THREE.Group(); doorGroup.position.set(bx - 1.65, baseY + .34, frontZ - .08); root.add(doorGroup);
   const leftDoor = box(doorGroup, 1.58, 2.85, .16, mats.glass, .79, 1.425, 0);
   const rightDoorPivot = new THREE.Group(); rightDoorPivot.position.set(3.3, 0, 0); doorGroup.add(rightDoorPivot);
-  box(root, 3.18, 2.85, .12, mats.glassBright, bx - 3.25, baseY + 1.765, frontZ + .02);
-  box(root, 3.18, 2.85, .12, mats.glassBright, bx + 3.25, baseY + 1.765, frontZ + .02);
+  box(root, 3.18, 2.85, .12, mats.glassBright, bx - 3.25, baseY + 1.765, frontZ - .02);
+  box(root, 3.18, 2.85, .12, mats.glassBright, bx + 3.25, baseY + 1.765, frontZ - .02);
   const rightDoor = box(rightDoorPivot, 1.58, 2.85, .16, mats.glass, -.79, 1.425, 0);
   box(doorGroup, .08, 2.95, .2, mats.gold, 1.65, 1.475, 0);
   const doorState = { open: false, target: 0 };
@@ -112,10 +112,10 @@ export function createCigsCampus(scene, heightAt) {
   doors.push({ group: doorGroup, pivot: rightDoorPivot, state: doorState });
 
   // Interior reception and circulation hall.
-  box(root, 4.2, .92, 1.15, mats.wood, bx - 8.1, baseY + .95, bz + 5.25);
-  box(root, 4.35, .12, 1.25, mats.gold, bx - 8.1, baseY + 1.48, bz + 5.25);
-  box(root, 2.8, .08, 1.1, mats.dark, bx - 8.1, baseY + 1.55, bz + 5.25);
-  label('ATENDIMENTO', 3.4, .55, bx - 8.1, baseY + 2.05, bz + 5.8, '#eee6d1', '#344a39');
+  box(root, 4.2, .92, 1.15, mats.wood, bx - 8.1, baseY + .95, bz - 5.25);
+  box(root, 4.35, .12, 1.25, mats.gold, bx - 8.1, baseY + 1.48, bz - 5.25);
+  box(root, 2.8, .08, 1.1, mats.dark, bx - 8.1, baseY + 1.55, bz - 5.25);
+  label('ATENDIMENTO', 3.4, .55, bx - 8.1, baseY + 2.05, bz - 4.55, '#eee6d1', '#344a39');
 
   // Secretary office partition; openings are left clear for walking through.
   const partY = baseY + 1.7;
@@ -125,7 +125,7 @@ export function createCigsCampus(scene, heightAt) {
   // Secretary desk and interactive chair.
   box(root, 2.7, .16, 1.2, mats.wood, bx - 7.2, baseY + .98, bz + 2.6);
   box(root, .55, .12, .55, mats.dark, bx - 7.2, baseY + 1.14, bz + 2.6);
-  const chair = new THREE.Group(); chair.position.set(bx - 7.2, baseY + .35, bz + .95); root.add(chair);
+  const chair = new THREE.Group(); chair.position.set(bx - 7.2, baseY + .35, bz - 6.05); root.add(chair);
   box(chair, .82, .16, .82, mats.seat, 0, .5, 0); box(chair, .82, .9, .14, mats.seat, 0, .98, -.34);
   box(chair, .12, .48, .12, mats.metal, -.28, .24, 0); box(chair, .12, .48, .12, mats.metal, .28, .24, 0);
   addInteractable(chair, 'Cadeira da secretaria', 'Assento interativo demonstrativo', () => showNotice('Cadeira da secretaria', 'A interação de sentar será conectada ao controlador de personagem na próxima etapa.'));
@@ -180,13 +180,7 @@ export function createCigsCampus(scene, heightAt) {
   }
   box(root, 1.2, .18, 1.2, mats.grass, parkX - 9.2, ground + .13, parkZ, { cast: false });
   box(root, 1.2, .18, 1.2, mats.grass, parkX + 9.2, ground + .13, parkZ, { cast: false });
-  label('ESTACIONAMENTO · VISITANTES', 11, .8, parkX, ground + 2.4, parkZ + 12.7);
-
-  // Low perimeter bollards guide pedestrians without turning the campus into a maze.
-  for (let i = 0; i < 7; i++) {
-    const x = bx - 12 + i * 4;
-    box(root, .22, .82, .22, mats.metal, x, ground + .43, frontZ + 5.3);
-  }
+  const parkingSign = label('ESTACIONAMENTO · VISITANTES', 11, .8, parkX, ground + 2.4, parkZ + 12.7); parkingSign.rotation.y = Math.PI;
 
   function showNotice(title, message) {
     let node = document.querySelector('#world-notice');
