@@ -182,12 +182,6 @@ export function createCigsCampus(scene, heightAt) {
   box(root, 1.2, .18, 1.2, mats.grass, parkX + 9.2, ground + .13, parkZ, { cast: false });
   const parkingSign = label('ESTACIONAMENTO · VISITANTES', 11, .8, parkX, ground + 2.4, parkZ + 12.7); parkingSign.rotation.y = Math.PI;
 
-  // Low perimeter bollards guide pedestrians without turning the campus into a maze.
-  for (let i = 0; i < 7; i++) {
-    const x = bx - 12 + i * 4;
-    box(root, .22, .82, .22, mats.metal, x, ground + .43, frontZ - 5.3);
-  }
-
   function showNotice(title, message) {
     let node = document.querySelector('#world-notice');
     if (!node) {
