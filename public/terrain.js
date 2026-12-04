@@ -14,12 +14,13 @@ const root=document.querySelector('#game');
 const rotateButton=document.querySelector('#rotate-button');
 if(rotateButton){rotateButton.addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen?.();if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(e){/* Some mobile browsers only allow landscape after rotating the device. */}});}
 const loading=document.querySelector('#loading');
+const lowPowerDevice=matchMedia('(pointer: coarse)').matches||(navigator.hardwareConcurrency||8)<=6;
 const welcome=document.querySelector('#welcome');
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+const renderer=new THREE.WebGLRenderer({antialias:!lowPowerDevice,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,lowPowerDevice?1:1.5));
 renderer.setSize(root.clientWidth||innerWidth,root.clientHeight||innerHeight,false);
 renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;';
-renderer.shadowMap.enabled=true;
+renderer.shadowMap.enabled=!lowPowerDevice;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -32,7 +33,7 @@ scene.fog=new THREE.FogExp2(0x71877b,0.0031);
 const camera=new THREE.PerspectiveCamera(68,(root.clientWidth||innerWidth)/(root.clientHeight||innerHeight),.1,900);
 camera.position.set(0,2.2,12);
 const hemi=new THREE.HemisphereLight(0xd9e9ef,0x263a20,1.65);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffe6b5,3.1);sun.position.set(-55,85,-35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe6b5,3.1);sun.position.set(-55,85,-35);sun.castShadow=!lowPowerDevice;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
 const fill=new THREE.DirectionalLight(0xb5c9a1,.82);fill.position.set(45,28,35);scene.add(fill);
 const canopyGlow=new THREE.HemisphereLight(0xc9dfce,0x283d27,.48);scene.add(canopyGlow);
 
@@ -55,7 +56,7 @@ function heightAt(x,z){
  const sportsBlend=THREE.MathUtils.smoothstep(sportsEdge,-12,6);
  return THREE.MathUtils.lerp(developed,-1.5,Math.max(campusBlend,dormBlend,activityBlend,supportBlend,sportsBlend));
 }
-const terrainGeo=new THREE.PlaneGeometry(700,700,280,280);terrainGeo.rotateX(-Math.PI/2);
+const terrainGeo=new THREE.PlaneGeometry(700,700,lowPowerDevice?190:280,lowPowerDevice?190:280);terrainGeo.rotateX(-Math.PI/2);
 const pos=terrainGeo.attributes.position;
 for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,heightAt(x,z));}
 terrainGeo.computeVertexNormals();
@@ -65,9 +66,9 @@ const ground=new THREE.Mesh(terrainGeo,terrainMat);ground.receiveShadow=true;sce
 // Layered forest floor: thousands of instanced blades keep the scene lightweight.
 const bladeGeo=new THREE.ConeGeometry(.075,.62,3);bladeGeo.translate(0,.31,0);
 const grassMat=new THREE.MeshStandardMaterial({color:0x789343,roughness:1,side:THREE.DoubleSide});
-const grass=new THREE.InstancedMesh(bladeGeo,grassMat,9500);grass.receiveShadow=true;
+const grassCount=lowPowerDevice?5200:9500;const grass=new THREE.InstancedMesh(bladeGeo,grassMat,grassCount);grass.receiveShadow=true;
 const dummy=new THREE.Object3D();let seed=7341;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-for(let i=0;i<9500;i++){const x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88)||(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145)||(x>-168&&x<-42&&z>145&&z<258))continue;const s=.45+rand()*.9;dummy.position.set(x,heightAt(x,z)+.02,z);dummy.rotation.set((rand()-.5)*.12,rand()*Math.PI*2,(rand()-.5)*.12);dummy.scale.set(s,s,s);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}scene.add(grass);
+for(let i=0;i<grassCount;i++){const x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88)||(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145)||(x>-168&&x<-42&&z>145&&z<258))continue;const s=.45+rand()*.9;dummy.position.set(x,heightAt(x,z)+.02,z);dummy.rotation.set((rand()-.5)*.12,rand()*Math.PI*2,(rand()-.5)*.12);dummy.scale.set(s,s,s);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}scene.add(grass);
 
 // Tropical trees: layered trunks, crowns and fern-like canopy silhouettes.
 const trunkGeo=new THREE.CylinderGeometry(.22,.48,7,7);
@@ -76,7 +77,7 @@ const crownGeo=new THREE.SphereGeometry(1,7,6);
 const leafMats=[0x24442b,0x315735,0x3d6137,0x1b3828].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
 const trees=new THREE.Group();scene.add(trees);
 const treeObstacles=[];
-for(let i=0;i<145;i++){
+for(let i=0;i<(lowPowerDevice?90:145);i++){
  let x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88)||(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145)||(x>-168&&x<-42&&z>145&&z<258))continue;if(Math.hypot(x,z)<13){x+=x<0?-18:18;z+=z<0?-15:15;}
  const y=heightAt(x,z),h=5+rand()*8;
  treeObstacles.push({x,z,radius:1.05});
@@ -88,7 +89,7 @@ const fernGeo=new THREE.BufferGeometry();const fernVerts=[];
 for(let j=0;j<7;j++){const a=j/7*Math.PI*2;fernVerts.push(0,0,0,Math.cos(a)*1.15,.75+rand()*.5,Math.sin(a)*1.15);}
 fernGeo.setAttribute('position',new THREE.Float32BufferAttribute(fernVerts,3));fernGeo.setIndex([0,1,2,0,3,4,0,5,6,0,7,8,0,9,10,0,11,12,0,13,14]);fernGeo.computeVertexNormals();
 const fernMat=new THREE.MeshStandardMaterial({color:0x38633b,side:THREE.DoubleSide,roughness:1});
-for(let i=0;i<180;i++){const x=(rand()-.5)*170,z=(rand()-.5)*170;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88)||(x>-168&&x<-42&&z>145&&z<258))continue;const f=new THREE.Mesh(fernGeo,fernMat);f.position.set(x,heightAt(x,z),z);f.rotation.y=rand()*6.28;f.scale.setScalar(.6+rand()*.9);scene.add(f);}
+for(let i=0;i<(lowPowerDevice?90:180);i++){const x=(rand()-.5)*170,z=(rand()-.5)*170;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88)||(x>-168&&x<-42&&z>145&&z<258))continue;const f=new THREE.Mesh(fernGeo,fernMat);f.position.set(x,heightAt(x,z),z);f.rotation.y=rand()*6.28;f.scale.setScalar(.6+rand()*.9);scene.add(f);}
 
 
 // Structured town district: one street grid, four blocks, consistent lots and a central civic square.
@@ -522,8 +523,8 @@ function stopSprint(){touchSprinting=false;sprintButton?.classList.remove('activ
 const jumpButton=document.querySelector('#jump');
 function jump(){if(grounded){verticalVelocity=jumpSpeed;grounded=false;}}
 if(jumpButton)jumpButton.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
-const clock=new THREE.Clock();let quality=true,frames=0,stamp=performance.now();
-function applyQuality(){const ratio=quality?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,1);renderer.setPixelRatio(ratio);renderer.setSize(root.clientWidth||innerWidth,root.clientHeight||innerHeight,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';renderer.shadowMap.enabled=quality;sun.castShadow=quality;document.querySelector('#quality').textContent='QUALIDADE: '+(quality?'ALTA':'ECONÔMICA');}
+const clock=new THREE.Clock();let quality=!lowPowerDevice,frames=0,stamp=performance.now();
+function applyQuality(){const ratio=quality?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,.9);renderer.setPixelRatio(ratio);renderer.setSize(root.clientWidth||innerWidth,root.clientHeight||innerHeight,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';renderer.shadowMap.enabled=quality;sun.castShadow=quality;document.querySelector('#quality').textContent='QUALIDADE: '+(quality?'ALTA':'ECONÔMICA');}
 document.querySelector('#quality').addEventListener('click',()=>{quality=!quality;applyQuality();});
 
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
