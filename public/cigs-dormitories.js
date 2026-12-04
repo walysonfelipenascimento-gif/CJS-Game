@@ -1,5 +1,4 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
  * Dormitórios CIGS — reconstrução arquitetônica.
@@ -10,6 +9,7 @@ export function createCigsDormitories(scene, heightAt) {
   root.name = 'CIGS — alojamentos reconstruídos';
   scene.add(root);
   const obstacles = [], interactables = [];
+  const boxGeometryCache = new Map();
   const mat = (color, roughness=.86, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
   const M = {
     concrete:mat(0x77796f), foundation:mat(0x454b45), wall:mat(0x89928a), wallDark:mat(0x53635d),
@@ -22,7 +22,7 @@ export function createCigsDormitories(scene, heightAt) {
     tile:mat(0x9ba49a,.8), lamp:mat(0xffdfa3,.35), dark:mat(0x202a26)
   };
   function box(parent,w,h,d,material,x,y,z,opts={}) {
-    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+    const key=w+'|'+h+'|'+d;\n    let geometry=boxGeometryCache.get(key);\n    if(!geometry){geometry=new THREE.BoxGeometry(w,h,d);boxGeometryCache.set(key,geometry);}\n    const mesh=new THREE.Mesh(geometry,material);
     mesh.position.set(x,y,z); mesh.castShadow=opts.castShadow!==false; mesh.receiveShadow=true;
     if(opts.name) mesh.name=opts.name;
     parent.add(mesh); return mesh;
@@ -287,6 +287,25 @@ export function createCigsDormitories(scene, heightAt) {
     crown.position.set(x,y+5.2,z);crown.scale.y=.75;root.add(crown);obstacle(x,z,1.4,1.4);
   }
   // Junta malhas estáticas por material dentro de cada grupo, preservando alvos clicáveis.
+  function mergeLocalGeometries(geometries){
+    const first=geometries[0],merged=new THREE.BufferGeometry();
+    for(const [name,attribute] of Object.entries(first.attributes)){
+      const total=geometries.reduce((sum,g)=>sum+g.attributes[name].array.length,0);
+      const values=new Float32Array(total);let offset=0;
+      for(const geometry of geometries){const array=geometry.attributes[name].array;values.set(array,offset);offset+=array.length;}
+      merged.setAttribute(name,new THREE.BufferAttribute(values,attribute.itemSize,attribute.normalized));
+    }
+    const totalVertices=geometries.reduce((sum,g)=>sum+g.attributes.position.count,0);
+    const indices=new Uint32Array(geometries.reduce((sum,g)=>sum+(g.index?g.index.count:g.attributes.position.count),0));
+    let vertexOffset=0,indexOffset=0;
+    for(const geometry of geometries){
+      if(geometry.index){for(let i=0;i<geometry.index.count;i++)indices[indexOffset++]=geometry.index.getX(i)+vertexOffset;}
+      else{for(let i=0;i<geometry.attributes.position.count;i++)indices[indexOffset++]=i+vertexOffset;}
+      vertexOffset+=geometry.attributes.position.count;
+    }
+    merged.setIndex(new THREE.BufferAttribute(indices,1));
+    return merged;
+  }
   // A geometria resultante mantém os detalhes, mas reduz centenas de draw calls para poucos lotes.
   function batchStaticMeshes(container){
     for(const child of [...container.children]) if(child.isGroup) batchStaticMeshes(child);
@@ -305,7 +324,7 @@ export function createCigsDormitories(scene, heightAt) {
       let merged=null;
       try{
         const geometries=meshes.map(mesh=>mesh.geometry.clone().applyMatrix4(mesh.matrix));
-        merged=mergeGeometries(geometries,false);
+        merged=mergeLocalGeometries(geometries);
         geometries.forEach(g=>g.dispose());
       }catch(error){console.warn('Lote geométrico ignorado:',error);continue;}
       if(!merged)continue;
