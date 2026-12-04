@@ -34,7 +34,10 @@ function heightAt(x,z){
  const cityEdge=Math.min(x-1,79-x,z+84,10-z);
  const baseEdge=Math.min(x+105,16-x,z+76,6-z);
  const t=Math.max(THREE.MathUtils.smoothstep(cityEdge,-10,7),THREE.MathUtils.smoothstep(baseEdge,-10,7));
- return THREE.MathUtils.lerp(natural,0,t);
+ const developed=THREE.MathUtils.lerp(natural,0,t);
+ const campusEdge=Math.min(x+84,-31-x,z-53,88-z);
+ const campusBlend=THREE.MathUtils.smoothstep(campusEdge,-8,4);
+ return THREE.MathUtils.lerp(developed,-1.5,campusBlend);
 }
 const terrainGeo=new THREE.PlaneGeometry(190,190,150,150);terrainGeo.rotateX(-Math.PI/2);
 const pos=terrainGeo.attributes.position;
