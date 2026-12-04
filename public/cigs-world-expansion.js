@@ -188,7 +188,7 @@ export function createCigsWorldExpansion(scene, heightAt) {
       boatOffset=THREE.MathUtils.clamp(boatOffset+steer*5*dt,-5.5,5.5);
       const center=riverX(boatZ);
       boat.position.set(center+boatOffset,heightAt(center+boatOffset,boatZ)+.3,boatZ);
-      boat.rotation.y=Math.atan2(steer*.32,-1);
+      boat.rotation.y=steer*.28;
       player.position.set(boat.position.x,boat.position.y+.65,boat.position.z);
       player.rotation.y=boat.rotation.y;
       return true;
