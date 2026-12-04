@@ -99,7 +99,7 @@ export function createCigsForest(scene, heightAt) {
       dummy.rotation.set(0,random()*6.28,0);dummy.updateMatrix();
       crownMeshes[layer].setMatrixAt(count,dummy.matrix);
     }
-    obstacles.push({x,z,radius:scale*.62});
+    obstacles.push({x,z,halfW:scale*.62,halfD:scale*.62});
     count++;
   }
   trunkMesh.count=count;trunkMesh.castShadow=true;trunkMesh.receiveShadow=true;group.add(trunkMesh);
@@ -122,7 +122,7 @@ export function createCigsForest(scene, heightAt) {
       dummy.rotation.set(Math.cos(a)*.9,a,Math.sin(a)*.9);
       dummy.scale.set(.75,1.1,.75);dummy.updateMatrix();fronds.setMatrixAt(frondCount++,dummy.matrix);
     }
-    obstacles.push({x,z,radius:.7});
+    obstacles.push({x,z,halfW:.7,halfD:.7});
   }
   palmTrunks.count=palmCount;fronds.count=frondCount;
   palmTrunks.castShadow=true;fronds.castShadow=true;group.add(palmTrunks,fronds);
