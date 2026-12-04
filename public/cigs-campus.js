@@ -69,7 +69,7 @@ export function createCigsCampus(scene, heightAt) {
   for (let i = 0; i < 5; i++) box(root, .12, .025, 1.4, mats.line, cx - 2.25 + i * 1.12, ground + .205, 58, { cast: false });
 
   // Main single-storey administration block with a real walkable interior.
-  const bx = cx, bz = 70, bw = 25, bd = 17, wallH = 3.8, baseY = ground + .18;
+  const bx = cx, bz = 70, bw = 25, bd = 17, wallH = 3.8, baseY = ground - .43;
   box(root, bw + 1.2, .28, bd + 1.2, mats.concrete, bx, baseY + .14, bz);
   box(root, bw, .18, bd, mats.floor, bx, baseY + .34, bz, { cast: false });
 
