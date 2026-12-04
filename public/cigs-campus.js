@@ -162,7 +162,7 @@ export function createCigsCampus(scene, heightAt) {
     box(root, 2.65, 1.55, .12, mats.glassBright, x, baseY + 2.55, backZ + .24);
     box(root, 2.9, .12, .5, mats.roof, x, baseY + 3.38, backZ + .45);
   }
-  for ( (const x of [bx - 9, bx + 9]) {
+  for (const x of [bx - 9, bx + 9]) {
     const light = new THREE.PointLight(0xffd59a, .55, 10, 2);
     light.position.set(x, baseY + 3.2, frontZ + 2.5); root.add(light);
   }
@@ -201,8 +201,8 @@ export function createCigsCampus(scene, heightAt) {
     clearTimeout(node._hideTimer); node._hideTimer = setTimeout(() => { node.style.display = 'none'; }, 2600);
   }
 
-  function interact(raycaster, pointer) {
-    raycaster.setFromCamera(pointer, window.__ebCamera);
+  function interact(raycaster, pointer, camera) {
+    raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(interactables, true);
     const hit = hits.find(item => {
       let obj = item.object;
