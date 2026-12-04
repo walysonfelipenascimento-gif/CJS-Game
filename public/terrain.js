@@ -25,12 +25,13 @@ root.prepend(renderer.domElement);
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9aabb0);
-scene.fog=new THREE.FogExp2(0x9aabb0,0.0038);
+scene.fog=new THREE.FogExp2(0x71877b,0.0031);
 const camera=new THREE.PerspectiveCamera(68,(root.clientWidth||innerWidth)/(root.clientHeight||innerHeight),.1,900);
 camera.position.set(0,2.2,12);
 const hemi=new THREE.HemisphereLight(0xd9e9ef,0x263a20,1.65);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe6b5,3.1);sun.position.set(-55,85,-35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
-const fill=new THREE.DirectionalLight(0x9fc4d0,.65);fill.position.set(45,28,35);scene.add(fill);
+const fill=new THREE.DirectionalLight(0xb5c9a1,.82);fill.position.set(45,28,35);scene.add(fill);
+const canopyGlow=new THREE.HemisphereLight(0xc9dfce,0x283d27,.48);scene.add(canopyGlow);
 
 function heightAt(x,z){
  const natural=Math.sin(x*.075)*1.5+Math.cos(z*.065)*1.15+Math.sin((x+z)*.035)*2.2+Math.cos(x*.018-z*.027)*2.4;
@@ -61,7 +62,7 @@ const bladeGeo=new THREE.ConeGeometry(.075,.62,3);bladeGeo.translate(0,.31,0);
 const grassMat=new THREE.MeshStandardMaterial({color:0x789343,roughness:1,side:THREE.DoubleSide});
 const grass=new THREE.InstancedMesh(bladeGeo,grassMat,9500);grass.receiveShadow=true;
 const dummy=new THREE.Object3D();let seed=7341;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-for(let i=0;i<9500;i++){const x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88))continue;const s=.45+rand()*.9;dummy.position.set(x,heightAt(x,z)+.02,z);dummy.rotation.set((rand()-.5)*.12,rand()*Math.PI*2,(rand()-.5)*.12);dummy.scale.set(s,s,s);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}scene.add(grass);
+for(let i=0;i<9500;i++){const x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88)||(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145))continue;const s=.45+rand()*.9;dummy.position.set(x,heightAt(x,z)+.02,z);dummy.rotation.set((rand()-.5)*.12,rand()*Math.PI*2,(rand()-.5)*.12);dummy.scale.set(s,s,s);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}scene.add(grass);
 
 // Tropical trees: layered trunks, crowns and fern-like canopy silhouettes.
 const trunkGeo=new THREE.CylinderGeometry(.22,.48,7,7);
@@ -71,7 +72,7 @@ const leafMats=[0x24442b,0x315735,0x3d6137,0x1b3828].map(c=>new THREE.MeshStanda
 const trees=new THREE.Group();scene.add(trees);
 const treeObstacles=[];
 for(let i=0;i<145;i++){
- let x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88))continue;if(Math.hypot(x,z)<13){x+=x<0?-18:18;z+=z<0?-15:15;}
+ let x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88)||(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145))continue;if(Math.hypot(x,z)<13){x+=x<0?-18:18;z+=z<0?-15:15;}
  const y=heightAt(x,z),h=5+rand()*8;
  treeObstacles.push({x,z,radius:1.05});
  const trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.set(x,y+h/2,z);trunk.scale.set(.65+rand()*.7,h/7,.65+rand()*.7);trunk.castShadow=true;trees.add(trunk);
