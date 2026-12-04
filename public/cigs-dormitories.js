@@ -174,7 +174,7 @@ export function createCigsDormitories(scene, heightAt) {
       box(pivot,.12,.32,.12,M.metalEdge,side*.94+(side<0?-.55:.55),1.35,.16);
       doors.push({pivot,side});
     }
-    const doorTarget=new THREE.Group();doorTarget.position.set(0,base+1.3,-9.05);building.add(doorTarget);
+    const doorTarget=new THREE.Group();doorTarget.position.set(0,base+1.3,-9.05);building.add(doorTarget);\n    const doorHitbox=new THREE.Mesh(new THREE.BoxGeometry(4.1,2.65,.24),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));doorTarget.add(doorHitbox);
     const doorState={open:false};
     target(doorTarget,'Entrada do alojamento','Toque para abrir ou fechar as portas',()=>{
       doorState.open=!doorState.open;doors.forEach(({pivot,side})=>{pivot.rotation.y=doorState.open?side*.95:0;});
