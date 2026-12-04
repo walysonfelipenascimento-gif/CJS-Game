@@ -125,8 +125,8 @@
 /* Hotbar estilo Roblox: cinco slots persistentes, mochila com drag-and-drop */
 #player-inventory{position:absolute;z-index:10;left:50%;bottom:18px;transform:translateX(-50%);padding:5px;border:1px solid #ffffff25;border-radius:11px;background:#08110db0;backdrop-filter:blur(12px);box-shadow:0 5px 22px #0005}
 .inventory-slots{display:flex;gap:4px}
-.inventory-slot{width:58px;height:58px;opacity:.36;border:1px solid #ffffff55;border-radius:7px;background:#07100d88;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
-.inventory-slot.has-item{opacity:.94;background:#15251dcc}
+.inventory-slot{width:58px;height:58px;opacity:.12;border:1px solid transparent;border-radius:7px;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
+.inventory-slot.has-item{opacity:.94;border-color:#ffffff55;background:#15251dcc}
 .inventory-slot.selected{opacity:1;border:2px solid #e3c77e;background:#34452dbb;box-shadow:0 0 13px #e3c77e55}
 .inventory-slot.drop-ready{border:2px dashed #f2d58a;background:#b89a4b55}
 .slot-number{position:absolute;top:3px;left:5px;font-size:8px}.slot-icon{font-size:19px}.inventory-slot small{font-size:7px;letter-spacing:.06em}
