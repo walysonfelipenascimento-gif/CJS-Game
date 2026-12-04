@@ -222,6 +222,15 @@ part(leftArm,new THREE.SphereGeometry(.12,8,8),skin,0,-.58,0);
 const rightArm=new THREE.Group();rightArm.position.set(.49,1.78,0);player.add(rightArm);
 part(rightArm,new THREE.CylinderGeometry(.115,.13,.57,8),uniform,0,-.27,0);
 part(rightArm,new THREE.SphereGeometry(.12,8,8),skin,0,-.58,0);
+const heldRadio=new THREE.Group();rightArm.add(heldRadio);heldRadio.position.set(.04,-.48,.16);heldRadio.rotation.set(-.18,.08,-.12);heldRadio.visible=false;
+const radioBody=new THREE.Mesh(new THREE.BoxGeometry(.19,.31,.095),new THREE.MeshStandardMaterial({color:0x26332b,roughness:.72}));
+heldRadio.add(radioBody);
+const radioScreen=new THREE.Mesh(new THREE.BoxGeometry(.12,.075,.008),new THREE.MeshBasicMaterial({color:0x9bc3a0}));
+radioScreen.position.set(0,.055,.052);heldRadio.add(radioScreen);
+const radioAntenna=new THREE.Mesh(new THREE.CylinderGeometry(.009,.012,.13,6),new THREE.MeshStandardMaterial({color:0x9b9b88,metalness:.55}));
+radioAntenna.position.set(-.055,.21,0);heldRadio.add(radioAntenna);
+const radioButton=new THREE.Mesh(new THREE.BoxGeometry(.045,.035,.018),new THREE.MeshStandardMaterial({color:0xb99c5b}));
+radioButton.position.set(.035,-.065,.055);heldRadio.add(radioButton);
 const leftLeg=new THREE.Group();leftLeg.position.set(-.21,1.02,0);player.add(leftLeg);
 part(leftLeg,new THREE.CylinderGeometry(.14,.12,.68,8),uniform,0,-.34,0);
 part(leftLeg,new THREE.BoxGeometry(.25,.15,.39),bootMat,0,-.72,-.08);
@@ -236,10 +245,37 @@ const rankCanvas=document.createElement('canvas');rankCanvas.width=512;rankCanva
 const rankCtx=rankCanvas.getContext('2d');
 function redrawRank(){rankCtx.clearRect(0,0,512,128);rankCtx.fillStyle='rgba(5,15,9,.88)';rankCtx.fillRect(5,5,502,118);rankCtx.strokeStyle='#c8ad6b';rankCtx.lineWidth=4;rankCtx.strokeRect(5,5,502,118);rankCtx.fillStyle='#f1dfad';rankCtx.font='bold 34px Arial';rankCtx.textAlign='center';rankCtx.fillText(localRank.toUpperCase(),256,55);rankCtx.fillStyle='#d4d0c2';rankCtx.font='22px Arial';rankCtx.fillText('EXÉRCITO BRASILEIRO',256,91);}
 redrawRank();
+
+const chatPanel=document.querySelector('#game-chat'),chatToggle=document.querySelector('#chat-toggle');
+const chatInput=document.querySelector('#chat-input'),chatMessages=document.querySelector('#chat-messages');
+function setChatOpen(open){chatPanel?.classList.toggle('chat-hidden',!open);chatToggle?.classList.toggle('chat-active',open);if(open)chatInput?.focus();}
+chatToggle?.addEventListener('click',()=>setChatOpen(chatPanel?.classList.contains('chat-hidden')));
+document.querySelector('#chat-close')?.addEventListener('click',()=>setChatOpen(false));
+document.querySelector('#chat-form')?.addEventListener('submit',e=>{
+ e.preventDefault();const message=chatInput?.value.trim();if(!message)return;
+ const row=document.createElement('div');row.className='chat-message';
+ const author=document.createElement('b');author.textContent='Você';
+ const body=document.createElement('span');body.textContent=message;
+ row.append(author,body);chatMessages?.append(row);chatMessages.scrollTop=chatMessages.scrollHeight;chatInput.value='';
+});
+const settingsToggle=document.querySelector('#settings-toggle'),settingsMenu=document.querySelector('#settings-menu');
+settingsToggle?.addEventListener('click',()=>settingsMenu?.classList.toggle('settings-hidden'));
+const inventory=document.querySelector('#player-inventory'),inventoryOption=document.querySelector('#inventory-option');
+let inventoryOpen=false,selectedInventoryItem='radio';
+function setInventoryOpen(open){inventoryOpen=open;inventory?.classList.toggle('inventory-hidden',!open);settingsMenu?.classList.add('settings-hidden');inventoryOption?.classList.toggle('option-active',open);}
+inventoryOption?.addEventListener('click',()=>setInventoryOpen(!inventoryOpen));
+document.querySelectorAll('.inventory-slot').forEach(slot=>slot.addEventListener('click',()=>{
+ document.querySelectorAll('.inventory-slot').forEach(x=>x.classList.toggle('selected',x===slot));
+ selectedInventoryItem=slot.dataset.item||'';heldRadio.visible=selectedInventoryItem==='radio';
+}));
+heldRadio.visible=true;
+
 const rankTag=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.58),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rankCanvas),transparent:true,depthTest:false,side:THREE.DoubleSide}));
 rankTag.position.set(0,2.85,0);player.add(rankTag);
 const tablet=document.querySelector('#command-tablet'),tabletOpen=document.querySelector('#tablet-open');
-const tabletProp=new THREE.Group();player.add(tabletProp);tabletProp.position.set(0,1.48,-.48);tabletProp.rotation.x=-.18;tabletProp.visible=false;\nconst tabletFrame=new THREE.Mesh(new THREE.BoxGeometry(.72,.48,.055),new THREE.MeshStandardMaterial({color:0x252b25,metalness:.65,roughness:.35}));tabletProp.add(tabletFrame);const tabletScreen=new THREE.Mesh(new THREE.PlaneGeometry(.64,.40),new THREE.MeshBasicMaterial({color:0x526b4b}));tabletScreen.position.z=.031;tabletProp.add(tabletScreen);\nconst openTablet=()=>{tablet.classList.remove('tablet-hidden');tabletOpen.classList.add('tablet-button-hidden');tabletProp.visible=true;leftArm.rotation.x=-.7;rightArm.rotation.x=-.7;};
+const tabletProp=new THREE.Group();player.add(tabletProp);tabletProp.position.set(0,1.48,-.48);tabletProp.rotation.x=-.18;tabletProp.visible=false;
+const tabletFrame=new THREE.Mesh(new THREE.BoxGeometry(.72,.48,.055),new THREE.MeshStandardMaterial({color:0x252b25,metalness:.65,roughness:.35}));tabletProp.add(tabletFrame);const tabletScreen=new THREE.Mesh(new THREE.PlaneGeometry(.64,.40),new THREE.MeshBasicMaterial({color:0x526b4b}));tabletScreen.position.z=.031;tabletProp.add(tabletScreen);
+const openTablet=()=>{tablet.classList.remove('tablet-hidden');tabletOpen.classList.add('tablet-button-hidden');tabletProp.visible=true;leftArm.rotation.x=-.7;rightArm.rotation.x=-.7;};
 const closeTablet=()=>{tablet.classList.add('tablet-hidden');tabletOpen.classList.remove('tablet-button-hidden');selectingIndividual=false;tabletProp.visible=false;leftArm.rotation.x=0;rightArm.rotation.x=0;};
 tabletOpen?.addEventListener('click',openTablet);document.querySelector('#tablet-close')?.addEventListener('click',closeTablet);
 document.querySelectorAll('.tablet-tabs [data-tab]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -262,7 +298,8 @@ function openRankEditor(container){
  confirm.addEventListener('click',()=>{localRank=select.value;redrawRank();rankTag.material.map.needsUpdate=true;renderCommunity();renderIndividual();});
  editor.append(select,confirm);container.append(editor);
 }
-communitySearch?.addEventListener('input',renderCommunity);\ndocument.querySelector('#publish-order')?.addEventListener('click',()=>{const field=document.querySelector('#order-message');const message=field?.value.trim();if(!message)return;const article=document.createElement('article');article.textContent=message;document.querySelector('#order-feed')?.prepend(article);field.value='';});
+communitySearch?.addEventListener('input',renderCommunity);
+document.querySelector('#publish-order')?.addEventListener('click',()=>{const field=document.querySelector('#order-message');const message=field?.value.trim();if(!message)return;const article=document.createElement('article');article.textContent=message;document.querySelector('#order-feed')?.prepend(article);field.value='';});
 function renderIndividual(){
  const card=document.querySelector('#individual-card');if(!card)return;
  card.innerHTML='<div class="member-row"><div><b>Você · Jogador local</b><small>'+localRank+'</small></div><button id="individual-rank-edit">ALTERAR PATENTE</button></div>';
