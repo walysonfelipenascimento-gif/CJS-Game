@@ -239,8 +239,8 @@ redrawRank();
 const rankTag=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.58),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rankCanvas),transparent:true,depthTest:false,side:THREE.DoubleSide}));
 rankTag.position.set(0,2.85,0);player.add(rankTag);
 const tablet=document.querySelector('#command-tablet'),tabletOpen=document.querySelector('#tablet-open');
-const openTablet=()=>{tablet.classList.remove('tablet-hidden');tabletOpen.classList.add('tablet-button-hidden');};
-const closeTablet=()=>{tablet.classList.add('tablet-hidden');tabletOpen.classList.remove('tablet-button-hidden');selectingIndividual=false;};
+const tabletProp=new THREE.Group();player.add(tabletProp);tabletProp.position.set(0,1.48,-.48);tabletProp.rotation.x=-.18;tabletProp.visible=false;\nconst tabletFrame=new THREE.Mesh(new THREE.BoxGeometry(.72,.48,.055),new THREE.MeshStandardMaterial({color:0x252b25,metalness:.65,roughness:.35}));tabletProp.add(tabletFrame);const tabletScreen=new THREE.Mesh(new THREE.PlaneGeometry(.64,.40),new THREE.MeshBasicMaterial({color:0x526b4b}));tabletScreen.position.z=.031;tabletProp.add(tabletScreen);\nconst openTablet=()=>{tablet.classList.remove('tablet-hidden');tabletOpen.classList.add('tablet-button-hidden');tabletProp.visible=true;leftArm.rotation.x=-.7;rightArm.rotation.x=-.7;};
+const closeTablet=()=>{tablet.classList.add('tablet-hidden');tabletOpen.classList.remove('tablet-button-hidden');selectingIndividual=false;tabletProp.visible=false;leftArm.rotation.x=0;rightArm.rotation.x=0;};
 tabletOpen?.addEventListener('click',openTablet);document.querySelector('#tablet-close')?.addEventListener('click',closeTablet);
 document.querySelectorAll('.tablet-tabs [data-tab]').forEach(btn=>btn.addEventListener('click',()=>{
  document.querySelectorAll('.tablet-tabs button').forEach(x=>x.classList.toggle('tab-active',x===btn));
@@ -262,7 +262,7 @@ function openRankEditor(container){
  confirm.addEventListener('click',()=>{localRank=select.value;redrawRank();rankTag.material.map.needsUpdate=true;renderCommunity();renderIndividual();});
  editor.append(select,confirm);container.append(editor);
 }
-communitySearch?.addEventListener('input',renderCommunity);
+communitySearch?.addEventListener('input',renderCommunity);\ndocument.querySelector('#publish-order')?.addEventListener('click',()=>{const field=document.querySelector('#order-message');const message=field?.value.trim();if(!message)return;const article=document.createElement('article');article.textContent=message;document.querySelector('#order-feed')?.prepend(article);field.value='';});
 function renderIndividual(){
  const card=document.querySelector('#individual-card');if(!card)return;
  card.innerHTML='<div class="member-row"><div><b>Você · Jogador local</b><small>'+localRank+'</small></div><button id="individual-rank-edit">ALTERAR PATENTE</button></div>';
@@ -367,7 +367,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  followTarget.set(player.position.x+cameraOffset.x,player.position.y+cameraOffset.y,player.position.z+cameraOffset.z);
  camera.position.lerp(followTarget,1-Math.pow(.001,dt));
  const target=new THREE.Vector3(player.position.x-Math.sin(yaw)*4.2,player.position.y+1.45,player.position.z-Math.cos(yaw)*4.2);
- camera.lookAt(target);camera.rotateX(pitch*.38);
+ camera.lookAt(target);camera.rotateX(pitch*.38);rankTag.quaternion.copy(camera.quaternion);
  renderer.render(scene,camera);frames++;if(performance.now()-stamp>1000){document.querySelector('#fps').textContent=frames+' FPS';frames=0;stamp=performance.now();}}
 function resizeGame(){const width=Math.max(1,root.clientWidth||document.documentElement.clientWidth||innerWidth);const height=Math.max(1,root.clientHeight||document.documentElement.clientHeight||innerHeight);camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';}
 addEventListener('resize',resizeGame,{passive:true});
