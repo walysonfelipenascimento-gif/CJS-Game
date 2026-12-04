@@ -96,3 +96,28 @@
 }
 @media(max-width:900px) and (orientation:landscape){#player-inventory{bottom:8px}#game-chat{height:42vh;top:105px}}
 @media(orientation:portrait) and (max-width:900px){#chat-toggle,#game-tools,#game-chat,#player-inventory{visibility:hidden}}
+
+/* Plancheta de comando: equipamento selecionável + interface vertical 9:16 */
+#tablet-open{display:none!important}
+#command-tablet{inset:0;padding:3vh 12px;background:rgba(2,7,4,.76);backdrop-filter:blur(16px) saturate(125%);-webkit-backdrop-filter:blur(16px)}
+.tablet-shell{width:min(50.625vh,92vw,440px);height:min(90vh,calc(50.625vh * 16 / 9));max-height:94dvh;aspect-ratio:9/16;border:5px solid #59634e;border-radius:26px;background:linear-gradient(155deg,#1c3023,#08110c 72%);box-shadow:0 25px 90px #000d,inset 0 0 0 1px #e3d19a55;position:relative}
+.tablet-head{min-height:74px;padding:15px 17px}
+.tablet-head b{font-size:13px;letter-spacing:.11em}
+.tablet-head span{font-size:8px}
+.tablet-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px}
+.tablet-tabs button{min-width:0;padding:12px 6px;border-radius:8px;font-size:9px}
+.tablet-content{padding:16px 15px}
+.tablet-page h2{font-size:19px}
+.tablet-page p{font-size:11px}
+.tablet-foot{font-size:7px;gap:6px;line-height:1.4}
+#player-inventory{z-index:10}
+.inventory-slot[data-item="tablet"].selected{border-color:#e8d29b;background:linear-gradient(145deg,#b59a5a55,#263c2b99);box-shadow:0 0 15px #d9bd7c44,inset 0 0 0 1px #e1c47c55}
+@media(max-width:900px) and (orientation:landscape){
+ #command-tablet{padding:2vh 8px}
+ .tablet-shell{width:min(50.625vh,88vw);height:min(90vh,calc(50.625vh * 16 / 9));}
+}
+@media(max-width:700px) and (orientation:portrait){
+ #command-tablet{padding:2vh 8px}
+ .tablet-shell{width:min(92vw,50.625vh);height:min(92dvh,calc(92vw * 16 / 9));}
+}
+@media(display-mode:standalone){html,body,#game{height:100dvh;height:100svh}#hud{padding-top:calc(10px + env(safe-area-inset-top))}}

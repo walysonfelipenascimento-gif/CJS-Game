@@ -1,0 +1,15 @@
+{
+ "id":"./terreno.html",
+ "name":"EXÉRCITO BRASILEIRO",
+ "short_name":"E.B.",
+ "description":"Experiência interativa EXÉRCITO BRASILEIRO",
+ "lang":"pt-BR",
+ "start_url":"./terreno.html",
+ "scope":"./",
+ "display":"standalone",
+ "display_override":["fullscreen","standalone"],
+ "orientation":"landscape",
+ "background_color":"#07100b",
+ "theme_color":"#07100b",
+ "icons":[{"src":"./app-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
