@@ -1,6 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { createMilitaryBase } from './military-base.js';
 import { createCigsForest } from './jungle-forest.js';
+import { createCigsCampus } from './cigs-campus.js';
 
 const root=document.querySelector('#game');
 const rotateButton=document.querySelector('#rotate-button');
@@ -33,7 +34,10 @@ function heightAt(x,z){
  const cityEdge=Math.min(x-1,79-x,z+84,10-z);
  const baseEdge=Math.min(x+105,16-x,z+76,6-z);
  const t=Math.max(THREE.MathUtils.smoothstep(cityEdge,-10,7),THREE.MathUtils.smoothstep(baseEdge,-10,7));
- return THREE.MathUtils.lerp(natural,0,t);
+ const developed=THREE.MathUtils.lerp(natural,0,t);
+ const campusEdge=Math.min(x+84,-31-x,z-47,88-z);
+ const campusBlend=THREE.MathUtils.smoothstep(campusEdge,-8,4);
+ return THREE.MathUtils.lerp(developed,-1.5,campusBlend);
 }
 const terrainGeo=new THREE.PlaneGeometry(190,190,150,150);terrainGeo.rotateX(-Math.PI/2);
 const pos=terrainGeo.attributes.position;
@@ -47,7 +51,7 @@ const bladeGeo=new THREE.ConeGeometry(.075,.62,3);bladeGeo.translate(0,.31,0);
 const grassMat=new THREE.MeshStandardMaterial({color:0x789343,roughness:1,side:THREE.DoubleSide});
 const grass=new THREE.InstancedMesh(bladeGeo,grassMat,9500);grass.receiveShadow=true;
 const dummy=new THREE.Object3D();let seed=7341;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-for(let i=0;i<9500;i++){const x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7))continue;const s=.45+rand()*.9;dummy.position.set(x,heightAt(x,z)+.02,z);dummy.rotation.set((rand()-.5)*.12,rand()*Math.PI*2,(rand()-.5)*.12);dummy.scale.set(s,s,s);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}scene.add(grass);
+for(let i=0;i<9500;i++){const x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88))continue;const s=.45+rand()*.9;dummy.position.set(x,heightAt(x,z)+.02,z);dummy.rotation.set((rand()-.5)*.12,rand()*Math.PI*2,(rand()-.5)*.12);dummy.scale.set(s,s,s);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}scene.add(grass);
 
 // Tropical trees: layered trunks, crowns and fern-like canopy silhouettes.
 const trunkGeo=new THREE.CylinderGeometry(.22,.48,7,7);
@@ -57,7 +61,7 @@ const leafMats=[0x24442b,0x315735,0x3d6137,0x1b3828].map(c=>new THREE.MeshStanda
 const trees=new THREE.Group();scene.add(trees);
 const treeObstacles=[];
 for(let i=0;i<145;i++){
- let x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7))continue;if(Math.hypot(x,z)<13){x+=x<0?-18:18;z+=z<0?-15:15;}
+ let x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88))continue;if(Math.hypot(x,z)<13){x+=x<0?-18:18;z+=z<0?-15:15;}
  const y=heightAt(x,z),h=5+rand()*8;
  treeObstacles.push({x,z,radius:1.05});
  const trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.set(x,y+h/2,z);trunk.scale.set(.65+rand()*.7,h/7,.65+rand()*.7);trunk.castShadow=true;trees.add(trunk);
@@ -68,7 +72,7 @@ const fernGeo=new THREE.BufferGeometry();const fernVerts=[];
 for(let j=0;j<7;j++){const a=j/7*Math.PI*2;fernVerts.push(0,0,0,Math.cos(a)*1.15,.75+rand()*.5,Math.sin(a)*1.15);}
 fernGeo.setAttribute('position',new THREE.Float32BufferAttribute(fernVerts,3));fernGeo.setIndex([0,1,2,0,3,4,0,5,6,0,7,8,0,9,10,0,11,12,0,13,14]);fernGeo.computeVertexNormals();
 const fernMat=new THREE.MeshStandardMaterial({color:0x38633b,side:THREE.DoubleSide,roughness:1});
-for(let i=0;i<180;i++){const x=(rand()-.5)*170,z=(rand()-.5)*170;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7))continue;const f=new THREE.Mesh(fernGeo,fernMat);f.position.set(x,heightAt(x,z),z);f.rotation.y=rand()*6.28;f.scale.setScalar(.6+rand()*.9);scene.add(f);}
+for(let i=0;i<180;i++){const x=(rand()-.5)*170,z=(rand()-.5)*170;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88))continue;const f=new THREE.Mesh(fernGeo,fernMat);f.position.set(x,heightAt(x,z),z);f.rotation.y=rand()*6.28;f.scale.setScalar(.6+rand()*.9);scene.add(f);}
 
 
 // Structured town district: one street grid, four blocks, consistent lots and a central civic square.
@@ -203,6 +207,9 @@ for(const z of [-18,-52]){
 // Separate military installation west of town, with a monumental gate and open forecourt.
 const militaryBase=createMilitaryBase(scene);
 const cigsForest=createCigsForest(scene,heightAt);
+const cigsCampus=createCigsCampus(scene,heightAt);
+const worldRaycaster=new THREE.Raycaster();
+const worldPointer=new THREE.Vector2();
 
 // Character model: stylized, detailed field uniform with articulated limbs and equipment.
 const player=new THREE.Group();scene.add(player);
@@ -466,7 +473,11 @@ function updateStick(e){
 }
 function resetStick(){stickVector.x=0;stickVector.y=0;stickKnob.style.left='50%';stickKnob.style.top='50%';}
 function endPointer(e){if(e.pointerId===movePointer){movePointer=null;resetStick();}if(e.pointerId===cameraPointer)cameraPointer=null;}
-renderer.domElement.addEventListener('click',()=>{if(!isTouch&&welcome?.style.display==='none')renderer.domElement.requestPointerLock?.();});
+renderer.domElement.addEventListener('click',e=>{
+ worldPointer.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
+ const used=cigsCampus.interact(worldRaycaster,worldPointer,camera);
+ if(!used&&!isTouch&&welcome?.style.display==='none')renderer.domElement.requestPointerLock?.();
+});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-.9,Math.min(.65,pitch));}});
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(!isTouch)return;
@@ -493,6 +504,7 @@ function applyQuality(){const ratio=quality?Math.min(devicePixelRatio,1.5):Math.
 document.querySelector('#quality').addEventListener('click',()=>{quality=!quality;applyQuality();});
 
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
+ cigsCampus.update(dt);
  const rawForward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stickVector.y;
  const rawSide=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stickVector.x;
  const forward=Math.abs(rawForward)<.12?0:THREE.MathUtils.clamp(rawForward,-1,1);
@@ -511,7 +523,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  let nextX=THREE.MathUtils.clamp(player.position.x+horizontalVelocity.x*dt,-88,88);
  let nextZ=THREE.MathUtils.clamp(player.position.z+horizontalVelocity.y*dt,-88,88);
  for(const obstacle of treeObstacles){const dx=nextX-obstacle.x,dz=nextZ-obstacle.z,min=playerRadius+obstacle.radius,d=Math.hypot(dx,dz);if(d<min&&d>.0001){nextX=obstacle.x+dx/d*min;nextZ=obstacle.z+dz/d*min;}}
- for(const obstacle of [...buildingObstacles,...militaryBase.obstacles,...cigsForest.obstacles]){
+ for(const obstacle of [...buildingObstacles,...militaryBase.obstacles,...cigsForest.obstacles,...cigsCampus.obstacles]){
   const nearestX=THREE.MathUtils.clamp(nextX,obstacle.x-obstacle.halfW,obstacle.x+obstacle.halfW);
   const nearestZ=THREE.MathUtils.clamp(nextZ,obstacle.z-obstacle.halfD,obstacle.z+obstacle.halfD);
   const dx=nextX-nearestX,dz=nextZ-nearestZ,d=Math.hypot(dx,dz);
