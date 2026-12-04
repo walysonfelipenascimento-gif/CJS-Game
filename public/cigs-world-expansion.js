@@ -51,7 +51,7 @@ export function createCigsWorldExpansion(scene, heightAt) {
     dummy.rotation.set(0, random() * Math.PI * 2, 0);
     dummy.updateMatrix();
     crowns[crownMat].setMatrixAt(used, dummy.matrix);
-    obstacles.push({ x, z, radius: .9 });
+    obstacles.push({ x, z, halfW: .7, halfD: .7 });
     used++;
   }
   trunks.count = used;
@@ -117,7 +117,7 @@ export function createCigsWorldExpansion(scene, heightAt) {
   const wood = new THREE.MeshStandardMaterial({ color: 0x6c4b30, roughness: .95 });
   const deck = new THREE.Mesh(new THREE.BoxGeometry(7, .32, 13), wood);
   const px = riverX(42) - 22;
-  deck.position.set(px, heightAt(px, 42) + .35, 42);
+  deck.position.set(0, heightAt(px, 42) + .35, 0);
   pier.add(deck);
   for (let x = -2.7; x <= 2.7; x += 5.4) {
     for (let z = -5.2; z <= 5.2; z += 5.2) {
