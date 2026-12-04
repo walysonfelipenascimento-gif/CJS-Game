@@ -84,7 +84,7 @@ export function createCigsForest(scene, heightAt) {
   const crownMeshes=leaf.map(m=>new THREE.InstancedMesh(crownGeo,m,260));
   const dummy=new THREE.Object3D(); let count=0;
   for(let i=0;i<260;i++){
-    let x=-89+random()*78,z=15+random()*75;
+    let x=-89+random()*78,z=15+random()*75;\n    if (isCampusClear(x,z)) continue;
     // Não cobrir a trilha, a praça de chegada nem o vão do portal.
     if(Math.abs(x+48)<6.4 && z>12 && z<54) x += x<-48?-8:8;
     if(x>-56&&x<-40&&z>44&&z<58) continue;
@@ -112,7 +112,7 @@ export function createCigsForest(scene, heightAt) {
   const fronds=new THREE.InstancedMesh(frondGeo,fernMat[1],34*7);
   let palmCount=0,frondCount=0;
   for(let i=0;i<34;i++){
-    const x=-88+random()*74,z=18+random()*70;
+    const x=-88+random()*74,z=18+random()*70;\n    if (isCampusClear(x,z)) continue;
     if(Math.abs(x+48)<7&&z>14&&z<55)continue;
     const y=heightAt(x,z),lean=(random()-.5)*.7;
     dummy.position.set(x,y+4,z);dummy.rotation.set(0,0,lean);dummy.scale.set(1,1,1);dummy.updateMatrix();palmTrunks.setMatrixAt(palmCount++,dummy.matrix);
@@ -132,7 +132,7 @@ export function createCigsForest(scene, heightAt) {
   const shrubs=fernMat.map(m=>new THREE.InstancedMesh(shrubGeo,m,420));
   const shrubCounts=[0,0,0];
   for(let i=0;i<420;i++){
-    const x=-90+random()*80,z=14+random()*78;
+    const x=-90+random()*80,z=14+random()*78;\n    if (isCampusClear(x,z)) continue;
     if(Math.abs(x+48)<4.5&&z>12&&z<55)continue;
     const y=heightAt(x,z),r=.35+random()*.75,idx=i%3;
     dummy.position.set(x,y+r*.45,z);dummy.scale.set(r*1.5,r*.7,r*1.2);dummy.rotation.set(0,random()*6.28,0);dummy.updateMatrix();
@@ -142,7 +142,7 @@ export function createCigsForest(scene, heightAt) {
 
   // Pedras musgosas e troncos caídos em pontos de composição.
   for(let i=0;i<48;i++){
-    const x=-88+random()*76,z=18+random()*72;
+    const x=-88+random()*76,z=18+random()*72;\n    if (isCampusClear(x,z)) continue;
     if(Math.abs(x+48)<6&&z>12&&z<55)continue;
     const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+random()*.9,1),i%2?stoneMat:mossMat);
     rock.position.set(x,heightAt(x,z)+.28,z);rock.scale.set(1.2,.7,1);rock.rotation.set(random(),random()*6.28,random());rock.castShadow=true;group.add(rock);
