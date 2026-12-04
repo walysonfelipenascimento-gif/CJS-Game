@@ -2,6 +2,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import { createMilitaryBase } from './military-base.js';
 import { createCigsForest } from './jungle-forest.js';
 import { createCigsCampus } from './cigs-campus.js';
+import { createCigsWorldExpansion } from './cigs-world-expansion.js';
 
 const root=document.querySelector('#game');
 const rotateButton=document.querySelector('#rotate-button');
@@ -21,11 +22,11 @@ root.prepend(renderer.domElement);
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9aabb0);
-scene.fog=new THREE.FogExp2(0x9aabb0,0.009);
-const camera=new THREE.PerspectiveCamera(68,(root.clientWidth||innerWidth)/(root.clientHeight||innerHeight),.1,420);
+scene.fog=new THREE.FogExp2(0x9aabb0,0.0038);
+const camera=new THREE.PerspectiveCamera(68,(root.clientWidth||innerWidth)/(root.clientHeight||innerHeight),.1,900);
 camera.position.set(0,2.2,12);
 const hemi=new THREE.HemisphereLight(0xd9e9ef,0x263a20,1.65);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffe6b5,3.1);sun.position.set(-55,85,-35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe6b5,3.1);sun.position.set(-55,85,-35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
 const fill=new THREE.DirectionalLight(0x9fc4d0,.65);fill.position.set(45,28,35);scene.add(fill);
 
 function heightAt(x,z){
@@ -39,7 +40,7 @@ function heightAt(x,z){
  const campusBlend=THREE.MathUtils.smoothstep(campusEdge,-8,4);
  return THREE.MathUtils.lerp(developed,-1.5,campusBlend);
 }
-const terrainGeo=new THREE.PlaneGeometry(190,190,150,150);terrainGeo.rotateX(-Math.PI/2);
+const terrainGeo=new THREE.PlaneGeometry(700,700,280,280);terrainGeo.rotateX(-Math.PI/2);
 const pos=terrainGeo.attributes.position;
 for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,heightAt(x,z));}
 terrainGeo.computeVertexNormals();
@@ -505,6 +506,7 @@ document.querySelector('#quality').addEventListener('click',()=>{quality=!qualit
 
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
  cigsCampus.update(dt);
+ cigsExpansion.update(clock.elapsedTime);
  const rawForward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stickVector.y;
  const rawSide=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stickVector.x;
  const forward=Math.abs(rawForward)<.12?0:THREE.MathUtils.clamp(rawForward,-1,1);
