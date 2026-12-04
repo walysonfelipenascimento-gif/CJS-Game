@@ -228,7 +228,56 @@ part(leftLeg,new THREE.BoxGeometry(.25,.15,.39),bootMat,0,-.72,-.08);
 const rightLeg=new THREE.Group();rightLeg.position.set(.21,1.02,0);player.add(rightLeg);
 part(rightLeg,new THREE.CylinderGeometry(.14,.12,.68,8),uniform,0,-.34,0);
 part(rightLeg,new THREE.BoxGeometry(.25,.15,.39),bootMat,0,-.72,-.08);
+
 player.position.set(militaryBase.spawn.x,heightAt(militaryBase.spawn.x,militaryBase.spawn.z),militaryBase.spawn.z);
+const rankOptions=['Recruta','Soldado','Cabo','3º Sargento','2º Sargento','1º Sargento','Subtenente','Aspirante','2º Tenente','1º Tenente','Capitão','Major','Tenente-Coronel','Coronel','General'];
+let localRank='Recruta', selectingIndividual=false;
+const rankCanvas=document.createElement('canvas');rankCanvas.width=512;rankCanvas.height=128;
+const rankCtx=rankCanvas.getContext('2d');
+function redrawRank(){rankCtx.clearRect(0,0,512,128);rankCtx.fillStyle='rgba(5,15,9,.88)';rankCtx.fillRect(5,5,502,118);rankCtx.strokeStyle='#c8ad6b';rankCtx.lineWidth=4;rankCtx.strokeRect(5,5,502,118);rankCtx.fillStyle='#f1dfad';rankCtx.font='bold 34px Arial';rankCtx.textAlign='center';rankCtx.fillText(localRank.toUpperCase(),256,55);rankCtx.fillStyle='#d4d0c2';rankCtx.font='22px Arial';rankCtx.fillText('EXÉRCITO BRASILEIRO',256,91);}
+redrawRank();
+const rankTag=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.58),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rankCanvas),transparent:true,depthTest:false,side:THREE.DoubleSide}));
+rankTag.position.set(0,2.85,0);player.add(rankTag);
+const tablet=document.querySelector('#command-tablet'),tabletOpen=document.querySelector('#tablet-open');
+const openTablet=()=>{tablet.classList.remove('tablet-hidden');tabletOpen.classList.add('tablet-button-hidden');};
+const closeTablet=()=>{tablet.classList.add('tablet-hidden');tabletOpen.classList.remove('tablet-button-hidden');selectingIndividual=false;};
+tabletOpen?.addEventListener('click',openTablet);document.querySelector('#tablet-close')?.addEventListener('click',closeTablet);
+document.querySelectorAll('.tablet-tabs [data-tab]').forEach(btn=>btn.addEventListener('click',()=>{
+ document.querySelectorAll('.tablet-tabs button').forEach(x=>x.classList.toggle('tab-active',x===btn));
+ document.querySelectorAll('.tablet-page').forEach(x=>x.classList.toggle('page-active',x.id==='page-'+btn.dataset.tab));
+ selectingIndividual=false;
+}));
+const communitySearch=document.querySelector('#community-search'),communityResults=document.querySelector('#community-results');
+function renderCommunity(){
+ const q=(communitySearch?.value||'').toLocaleLowerCase('pt-BR');
+ const match='Você · Jogador local'.toLocaleLowerCase('pt-BR').includes(q)||localRank.toLocaleLowerCase('pt-BR').includes(q);
+ communityResults.innerHTML=match?'<article class="member-row"><div><b>Você</b><small id="member-rank">'+localRank+'</small></div><button id="community-edit">ALTERAR PATENTE</button></article>':'<div class="empty-selection">Nenhum militar encontrado nesta sessão.</div>';
+ document.querySelector('#community-edit')?.addEventListener('click',()=>openRankEditor(communityResults));
+}
+function openRankEditor(container){
+ const old=container.querySelector('.rank-editor');if(old){old.remove();return;}
+ const editor=document.createElement('div');editor.className='rank-editor';
+ const select=document.createElement('select');rankOptions.forEach(rank=>{const option=document.createElement('option');option.value=rank;option.textContent=rank;option.selected=rank===localRank;select.append(option);});
+ const confirm=document.createElement('button');confirm.className='tablet-primary';confirm.textContent='CONFIRMAR ALTERAÇÃO';
+ confirm.addEventListener('click',()=>{localRank=select.value;redrawRank();rankTag.material.map.needsUpdate=true;renderCommunity();renderIndividual();});
+ editor.append(select,confirm);container.append(editor);
+}
+communitySearch?.addEventListener('input',renderCommunity);
+function renderIndividual(){
+ const card=document.querySelector('#individual-card');if(!card)return;
+ card.innerHTML='<div class="member-row"><div><b>Você · Jogador local</b><small>'+localRank+'</small></div><button id="individual-rank-edit">ALTERAR PATENTE</button></div>';
+ document.querySelector('#individual-rank-edit')?.addEventListener('click',()=>openRankEditor(card));
+}
+document.querySelector('#select-player')?.addEventListener('click',()=>{selectingIndividual=true;document.querySelector('#individual-card').innerHTML='<div class="empty-selection">Toque no seu personagem no cenário para selecioná-lo.</div>';});
+const pickRaycaster=new THREE.Raycaster(),pickPointer=new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!selectingIndividual||!tablet||tablet.classList.contains('tablet-hidden'))return;
+ const rect=renderer.domElement.getBoundingClientRect();pickPointer.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
+ pickRaycaster.setFromCamera(pickPointer,camera);
+ if(pickRaycaster.intersectObject(player,true).length){selectingIndividual=false;renderIndividual();}
+});
+renderCommunity();renderIndividual();
+
 let verticalVelocity=0;
 let grounded=true;
 const gravity=22;
