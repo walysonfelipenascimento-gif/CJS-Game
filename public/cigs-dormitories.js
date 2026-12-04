@@ -15,7 +15,11 @@ export function createCigsDormitories(scene, heightAt) {
     mattress: new THREE.MeshStandardMaterial({color:0xc4c8b9,roughness:1}),
     blanket: new THREE.MeshStandardMaterial({color:0x536b51,roughness:1}),
     dark: new THREE.MeshStandardMaterial({color:0x26372d,roughness:1}),
-    glass: new THREE.MeshStandardMaterial({color:0x64817f,roughness:.25,metalness:.1})
+    glass: new THREE.MeshStandardMaterial({color:0x64817f,roughness:.25,metalness:.1}),
+    ceramic: new THREE.MeshStandardMaterial({color:0xd9ddd5,roughness:.32}),
+    mirror: new THREE.MeshStandardMaterial({color:0x9bb4b5,metalness:.72,roughness:.16}),
+    tile: new THREE.MeshStandardMaterial({color:0x9ba49a,roughness:.78}),
+    light: new THREE.MeshStandardMaterial({color:0xffe4a8,emissive:0xffc66e,emissiveIntensity:.55})
   };
   function box(parent,w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
   function obstacle(x,z,w,d){obstacles.push({x,z,halfW:w/2+.12,halfD:d/2+.12});}
@@ -78,8 +82,13 @@ export function createCigsDormitories(scene, heightAt) {
     for(let i=0;i<8;i++){
       const x=cx-9.2+i*2.62,z=cz+7.65;
       const locker=box(root,1.05,2.35,.72,mats.metal,x,base+1.25,z);
-      box(root,.07,.14,.08,mats.trim,x+.32,base+1.25,z-.4);
-      addTarget(locker,'Armário individual','Compartimento do alojamento — interação demonstrativa',()=>notice('Armário individual','Armário selecionado. Inventário pessoal ainda será integrado em uma fase própria.'));
+      const lockerDoor=box(root,.88,2.12,.09,mats.trim,x,base+1.25,z-.4);
+      box(root,.07,.14,.08,mats.gold||mats.wood,x+.32,base+1.25,z-.48);
+      const lockerState={open:false};
+      addTarget(locker,'Armário individual','Toque para abrir ou fechar o compartimento',()=>{
+        lockerState.open=!lockerState.open;lockerDoor.rotation.y=lockerState.open?-.9:0;
+        notice('Armário individual',lockerState.open?'Compartimento aberto.':'Compartimento fechado.');
+      });
     }
     // Janelas frontais, luminárias e ventilação.
     for(let i=0;i<5;i++){
@@ -98,10 +107,42 @@ export function createCigsDormitories(scene, heightAt) {
     box(root,.25,2.8,12,mats.wall,sx-3.5,base+1.4,sz);
     box(root,.25,2.8,12,mats.wall,sx+3.5,base+1.4,sz);
     obstacle(sx,sz+6,7,.25);obstacle(sx-3.5,sz,.25,12);obstacle(sx+3.5,sz,.25,12);
+    // Piso cerâmico, duchas equipadas, divisórias e ralos.
+    box(root,6.7,.035,11.7,mats.tile,sx,base+.115,sz);
     for(let i=0;i<3;i++){
-      const shower=box(root,1.35,2.2,.16,mats.glass,sx-2.2+i*2.2,base+1.1,sz+5.7);
-      addTarget(shower,'Área de banho','Instalação sanitária do alojamento',()=>notice('Área de banho','Área de banho selecionada.'));
+      const showerX=sx-2.2+i*2.2;
+      const shower=box(root,1.35,2.2,.16,mats.glass,showerX,base+1.1,sz+5.7);
+      box(root,.12,2.15,2.5,mats.trim,showerX-.72,base+1.08,sz+4.4);
+      box(root,.12,2.15,2.5,mats.trim,showerX+.72,base+1.08,sz+4.4);
+      const pipe=box(root,.07,1.65,.07,mats.metal,showerX+.48,base+1.55,sz+5.05);
+      const head=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,.08,12),mats.metal);head.rotation.x=Math.PI/2;head.position.set(showerX,base+2.55,sz+5.05);root.add(head);
+      const drain=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.025,12),mats.metal);drain.position.set(showerX,base+.15,sz+4.65);root.add(drain);
+      addTarget(shower,'Box do chuveiro','Ducha individual do alojamento',()=>notice('Área de banho','Box de banho selecionado.'));
     }
+    // Bancada dupla com cubas, torneiras e espelhos.
+    box(root,5.7,.18,1.15,mats.wood,sx,base+.92,sz-3.7);
+    for(const dx of [-1.35,1.35]){
+      const basin=new THREE.Mesh(new THREE.CylinderGeometry(.48,.4,.16,20),mats.ceramic);basin.scale.z=.72;basin.position.set(sx+dx,base+1.06,sz-3.7);root.add(basin);
+      const tap=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.42,8),mats.metal);tap.position.set(sx+dx,base+1.28,sz-4.02);root.add(tap);
+      const mirror=new THREE.Mesh(new THREE.PlaneGeometry(1.35,1.05),mats.mirror);mirror.position.set(sx+dx,base+2.15,sz-5.88);root.add(mirror);
+    }
+    // Três cabines sanitárias com portas e divisórias próprias.
+    for(let i=0;i<3;i++){
+      const tx=sx-2.15+i*2.15,tz=sz+.35;
+      box(root,1.85,2.05,.1,mats.trim,tx,base+1.02,tz+1.15);
+      box(root,.1,2.05,2.3,mats.trim,tx-.92,base+1.02,tz);
+      box(root,.1,2.05,2.3,mats.trim,tx+.92,base+1.02,tz);
+      const toiletBase=new THREE.Mesh(new THREE.CylinderGeometry(.36,.4,.42,16),mats.ceramic);toiletBase.position.set(tx,base+.39,tz+.55);root.add(toiletBase);
+      const bowl=new THREE.Mesh(new THREE.TorusGeometry(.28,.09,8,18),mats.ceramic);bowl.rotation.x=Math.PI/2;bowl.position.set(tx,base+.63,tz+.55);root.add(bowl);
+      const tank=box(root,.62,.82,.24,mats.ceramic,tx,base+1.02,tz+1.02);
+      const door=box(root,1.55,1.85,.09,mats.wood,tx,base+.95,tz-.12);
+      const state={open:false};
+      addTarget(door,'Cabine sanitária','Toque para abrir ou fechar a porta da cabine',()=>{state.open=!state.open;door.rotation.y=state.open?-.95:0;notice('Sanitário',state.open?'Cabine aberta.':'Cabine fechada.');});
+    }
+    // Banco, ganchos e luminárias de teto.
+    box(root,3.8,.22,.65,mats.wood,sx,base+.48,sz-1.8);
+    for(let i=0;i<3;i++){const hook=new THREE.Mesh(new THREE.TorusGeometry(.09,.025,6,10),mats.metal);hook.position.set(sx-1+i,base+1.8,sz-5.7);root.add(hook);}
+    const bathLight=new THREE.PointLight(0xffe2b5,.42,9,2);bathLight.position.set(sx,base+2.55,sz);root.add(bathLight);
   }
   // Dois blocos separados, com pátio arborizado e ligação pedonal.
   buildDorm('ALOJAMENTO A',-112,112,0);
