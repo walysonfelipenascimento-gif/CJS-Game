@@ -1,5 +1,6 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { createMilitaryBase } from './military-base.js';
+import { createCigsForest } from './jungle-forest.js';
 
 const root=document.querySelector('#game');
 const rotateButton=document.querySelector('#rotate-button');
@@ -201,6 +202,7 @@ for(const z of [-18,-52]){
 }
 // Separate military installation west of town, with a monumental gate and open forecourt.
 const militaryBase=createMilitaryBase(scene);
+const cigsForest=createCigsForest(scene,heightAt);
 
 // Character model: stylized, detailed field uniform with articulated limbs and equipment.
 const player=new THREE.Group();scene.add(player);
@@ -509,7 +511,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  let nextX=THREE.MathUtils.clamp(player.position.x+horizontalVelocity.x*dt,-88,88);
  let nextZ=THREE.MathUtils.clamp(player.position.z+horizontalVelocity.y*dt,-88,88);
  for(const obstacle of treeObstacles){const dx=nextX-obstacle.x,dz=nextZ-obstacle.z,min=playerRadius+obstacle.radius,d=Math.hypot(dx,dz);if(d<min&&d>.0001){nextX=obstacle.x+dx/d*min;nextZ=obstacle.z+dz/d*min;}}
- for(const obstacle of [...buildingObstacles,...militaryBase.obstacles]){
+ for(const obstacle of [...buildingObstacles,...militaryBase.obstacles,...cigsForest.obstacles]){
   const nearestX=THREE.MathUtils.clamp(nextX,obstacle.x-obstacle.halfW,obstacle.x+obstacle.halfW);
   const nearestZ=THREE.MathUtils.clamp(nextZ,obstacle.z-obstacle.halfD,obstacle.z+obstacle.halfD);
   const dx=nextX-nearestX,dz=nextZ-nearestZ,d=Math.hypot(dx,dz);
