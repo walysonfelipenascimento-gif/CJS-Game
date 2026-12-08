@@ -24,6 +24,7 @@ export function createCigsDormitories(scene, heightAt) {
     steel: mat(0x414b49, .58, .62), steelDark: mat(0x293431, .66, .52),
     mattress: mat(0xc9c9bc, .98), pillow: mat(0xe4e2d6, .96),
     blanket: mat(0x536b51, .98), blanketAlt: mat(0x66765b, .98),
+    divider: mat(0xc2c8bf, .82),
     wood: mat(0x75543b, .9), woodLight: mat(0x9a7652, .9),
     locker: mat(0x4b625c, .7, .25), lockerDoor: mat(0x60746c, .68, .22),
     brass: mat(0xb49a61, .38, .68), glass: mat(0x71908d, .28, .12),
@@ -116,7 +117,7 @@ export function createCigsDormitories(scene, heightAt) {
     el._hideTimer = setTimeout(() => { el.style.display='none'; }, 2800);
   }
 
-  function buildBunk(name,cx,base,x,z,index) {
+  function buildBunk(name,cx,base,z,index) {
     const bunk = new THREE.Group();
     bunk.name = name + ' — beliche ' + index;
     root.add(bunk);
@@ -312,6 +313,20 @@ export function createCigsDormitories(scene, heightAt) {
     for(const side of [-1,1]) for(let row=0;row<4;row++) {
       const x=cx+side*8.65,z=cz-6.25+row*4.15;
       buildBunk(name,x,base,z,++bunkIndex);
+    }
+    // Short hospital-style privacy dividers: one pair of beds per bay.
+    // They sit just inside the bed rows and leave the central circulation aisle clear.
+    for(let row=0;row<4;row++) {
+      const rowZ=cz-6.25+row*4.15;
+      for(const side of [-1,1]) {
+        const screenX=cx+side*7.38;
+        staticBox(.12,1.52,2.35,M.divider,screenX,base+.98,rowZ);
+        staticBox(.16,.09,2.42,M.steelDark,screenX,base+1.77,rowZ);
+        for(const dz of [-1.08,1.08])
+          staticBox(.10,1.62,.10,M.steel,screenX,base+.98,rowZ+dz);
+        staticBox(.16,.08,.16,M.steelDark,screenX,base+.08,rowZ-1.08);
+        staticBox(.16,.08,.16,M.steelDark,screenX,base+.08,rowZ+1.08);
+      }
     }
     // Lockers, name plates, hooks, benches and equipment shelves at the rear.
     for(let i=0;i<8;i++) {
