@@ -523,6 +523,7 @@ function stopSprint(){touchSprinting=false;sprintButton?.classList.remove('activ
 const jumpButton=document.querySelector('#jump');
 function jump(){if(grounded){verticalVelocity=jumpSpeed;grounded=false;}}
 if(jumpButton)jumpButton.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
+const collisionObstacles=[...buildingObstacles,...militaryBase.obstacles,...cigsForest.obstacles,...cigsCampus.obstacles,...cigsExpansion.obstacles,...cigsDormitories.obstacles,...cigsActivityCourse.obstacles,...cigsSupportComplex.obstacles,...cigsDiningInterior.obstacles,...cigsCommunityCenter.obstacles,...cigsSportsLeisure.obstacles];
 const clock=new THREE.Clock();let quality=!lowPowerDevice,frames=0,stamp=performance.now();
 function applyQuality(){const ratio=quality?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,.9);renderer.setPixelRatio(ratio);renderer.setSize(root.clientWidth||innerWidth,root.clientHeight||innerHeight,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';renderer.shadowMap.enabled=quality;sun.castShadow=quality;document.querySelector('#quality').textContent='QUALIDADE: '+(quality?'ALTA':'ECONÔMICA');}
 document.querySelector('#quality').addEventListener('click',()=>{quality=!quality;applyQuality();});
@@ -543,14 +544,14 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  let inputX=(-Math.sin(yaw)*forward+Math.cos(yaw)*side);
  let inputZ=(-Math.cos(yaw)*forward-Math.sin(yaw)*side);
  const inputLength=Math.hypot(inputX,inputZ);if(inputLength>1){inputX/=inputLength;inputZ/=inputLength;}
- const maxSpeed=sprinting?6.1:4.25;
+ const maxSpeed=(sprinting?6.1:4.25)*5;
  const response=moving? (grounded?13:4.5):(grounded?18:1.8);
  horizontalVelocity.x=THREE.MathUtils.damp(horizontalVelocity.x,inputX*maxSpeed,response,dt);
  horizontalVelocity.y=THREE.MathUtils.damp(horizontalVelocity.y,inputZ*maxSpeed,response,dt);
  let nextX=THREE.MathUtils.clamp(player.position.x+horizontalVelocity.x*dt,-340,340);
  let nextZ=THREE.MathUtils.clamp(player.position.z+horizontalVelocity.y*dt,-340,340);
  for(const obstacle of treeObstacles){const dx=nextX-obstacle.x,dz=nextZ-obstacle.z,min=playerRadius+obstacle.radius,d=Math.hypot(dx,dz);if(d<min&&d>.0001){nextX=obstacle.x+dx/d*min;nextZ=obstacle.z+dz/d*min;}}
- for(const obstacle of [...buildingObstacles,...militaryBase.obstacles,...cigsForest.obstacles,...cigsCampus.obstacles,...cigsExpansion.obstacles,...cigsDormitories.obstacles,...cigsActivityCourse.obstacles,...cigsSupportComplex.obstacles,...cigsDiningInterior.obstacles,...cigsCommunityCenter.obstacles,...cigsSportsLeisure.obstacles]){
+ for(const obstacle of collisionObstacles){
   const nearestX=THREE.MathUtils.clamp(nextX,obstacle.x-obstacle.halfW,obstacle.x+obstacle.halfW);
   const nearestZ=THREE.MathUtils.clamp(nextZ,obstacle.z-obstacle.halfD,obstacle.z+obstacle.halfD);
   const dx=nextX-nearestX,dz=nextZ-nearestZ,d=Math.hypot(dx,dz);
