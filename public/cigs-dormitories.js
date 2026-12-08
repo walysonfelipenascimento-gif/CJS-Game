@@ -33,21 +33,23 @@ export function createCigsDormitories(scene, heightAt) {
   };
 
   function staticBox(w, h, d, material, x, y, z, rx = 0, ry = 0, rz = 0) {
-    const key = [w,h,d,rx,ry,rz].map(v => Number(v).toFixed(3)).join(':') + ':' + Object.keys(M).find(k => M[k] === material);
+    // Um lote por material, usando geometria unitária e escala por instância.
+    // Evita centenas de draw calls para peças com dimensões diferentes.
+    const key = Object.keys(M).find(k => M[k] === material) || 'material';
     let batch = batches.get(key);
     if (!batch) {
-      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(w,h,d), material, 160);
-      mesh.name = 'Dormitório — peças repetidas';
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), material, 12000);
+      mesh.name = 'Dormitório — lote otimizado por material';
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
       mesh.count = 0;
       root.add(mesh);
-      batch = { mesh, count: 0, rx, ry, rz };
+      batch = { mesh, count: 0 };
       batches.set(key, batch);
     }
     dummy.position.set(x,y,z);
     dummy.rotation.set(rx,ry,rz);
-    dummy.scale.set(1,1,1);
+    dummy.scale.set(w,h,d);
     dummy.updateMatrix();
     if (batch.count >= batch.mesh.instanceMatrix.count) return;
     batch.mesh.setMatrixAt(batch.count++, dummy.matrix);
