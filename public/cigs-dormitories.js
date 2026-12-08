@@ -1,170 +1,402 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-/** Dois alojamentos acessíveis com quartos, camas e armários interativos. */
+/**
+ * Dormitórios CIGS — reconstrução detalhada.
+ * Peças repetidas são agrupadas em InstancedMesh por dimensão/material;
+ * somente elementos móveis e alvos de interação permanecem como meshes individuais.
+ */
 export function createCigsDormitories(scene, heightAt) {
-  const root = new THREE.Group(); root.name = 'CIGS — alojamentos'; scene.add(root);
-  const obstacles = [], interactables = [];
-  const mats = {
-    wall: new THREE.MeshStandardMaterial({color:0xc8c8b8,roughness:.96}),
-    inner: new THREE.MeshStandardMaterial({color:0xaeb5a8,roughness:.96}),
-    floor: new THREE.MeshStandardMaterial({color:0x77796b,roughness:1}),
-    roof: new THREE.MeshStandardMaterial({color:0x293a30,roughness:.9}),
-    trim: new THREE.MeshStandardMaterial({color:0xd4cbb5,roughness:.9}),
-    wood: new THREE.MeshStandardMaterial({color:0x79583d,roughness:.9}),
-    metal: new THREE.MeshStandardMaterial({color:0x39443e,metalness:.35,roughness:.7}),
-    mattress: new THREE.MeshStandardMaterial({color:0xc4c8b9,roughness:1}),
-    blanket: new THREE.MeshStandardMaterial({color:0x536b51,roughness:1}),
-    dark: new THREE.MeshStandardMaterial({color:0x26372d,roughness:1}),
-    glass: new THREE.MeshStandardMaterial({color:0x64817f,roughness:.25,metalness:.1}),
-    ceramic: new THREE.MeshStandardMaterial({color:0xd9ddd5,roughness:.32}),
-    mirror: new THREE.MeshStandardMaterial({color:0x9bb4b5,metalness:.72,roughness:.16}),
-    tile: new THREE.MeshStandardMaterial({color:0x9ba49a,roughness:.78}),
-    light: new THREE.MeshStandardMaterial({color:0xffe4a8,emissive:0xffc66e,emissiveIntensity:.55})
+  const root = new THREE.Group();
+  root.name = 'CIGS — dormitórios reconstruídos';
+  scene.add(root);
+  const obstacles = [];
+  const interactables = [];
+  const batches = new Map();
+  const dummy = new THREE.Object3D();
+
+  const mat = (color, roughness = .86, metalness = 0) =>
+    new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  const M = {
+    concrete: mat(0x777a70, .96), floor: mat(0x79583e, .92),
+    floorAlt: mat(0x896747, .92), wall: mat(0xb9b8a9, .94),
+    wallLower: mat(0x52635d, .91), trim: mat(0xd0c8b5, .78),
+    roof: mat(0x26352f, .92), roofEdge: mat(0x17251f, .88),
+    steel: mat(0x414b49, .58, .62), steelDark: mat(0x293431, .66, .52),
+    mattress: mat(0xc9c9bc, .98), pillow: mat(0xe4e2d6, .96),
+    blanket: mat(0x536b51, .98), blanketAlt: mat(0x66765b, .98),
+    wood: mat(0x75543b, .9), woodLight: mat(0x9a7652, .9),
+    locker: mat(0x4b625c, .7, .25), lockerDoor: mat(0x60746c, .68, .22),
+    brass: mat(0xb49a61, .38, .68), glass: mat(0x71908d, .28, .12),
+    ceramic: mat(0xd9ddd6, .34), mirror: mat(0x9db7b7, .18, .72),
+    tile: mat(0xaeb5ad, .74), dark: mat(0x26352e, .94),
+    crate: mat(0x435b50, .82), lamp: mat(0xffdfaa, .35)
   };
-  function box(parent,w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
-  function obstacle(x,z,w,d){obstacles.push({x,z,halfW:w/2+.12,halfD:d/2+.12});}
-  function sign(text,x,y,z){
-    const c=document.createElement('canvas');c.width=768;c.height=180;const ctx=c.getContext('2d');
-    ctx.fillStyle='#1c3829';ctx.fillRect(0,0,768,180);ctx.strokeStyle='#c6ad72';ctx.lineWidth=8;ctx.strokeRect(6,6,756,168);
-    ctx.fillStyle='#f2ead8';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 58px Arial';ctx.fillText(text,384,90);
-    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(9,.95),new THREE.MeshBasicMaterial({map:t,toneMapped:false}));
-    m.position.set(x,y,z);root.add(m);
+
+  function staticBox(w, h, d, material, x, y, z, rx = 0, ry = 0, rz = 0) {
+    const key = [w,h,d,rx,ry,rz].map(v => Number(v).toFixed(3)).join(':') + ':' + Object.keys(M).find(k => M[k] === material);
+    let batch = batches.get(key);
+    if (!batch) {
+      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(w,h,d), material, 160);
+      mesh.name = 'Dormitório — peças repetidas';
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.count = 0;
+      root.add(mesh);
+      batch = { mesh, count: 0, rx, ry, rz };
+      batches.set(key, batch);
+    }
+    dummy.position.set(x,y,z);
+    dummy.rotation.set(rx,ry,rz);
+    dummy.scale.set(1,1,1);
+    dummy.updateMatrix();
+    if (batch.count >= batch.mesh.instanceMatrix.count) return;
+    batch.mesh.setMatrixAt(batch.count++, dummy.matrix);
+    batch.mesh.count = batch.count;
+    batch.mesh.instanceMatrix.needsUpdate = true;
   }
-  function notice(title,msg){
-    let el=document.querySelector('#world-notice');
-    if(!el){el=document.createElement('div');el.id='world-notice';Object.assign(el.style,{position:'absolute',left:'50%',bottom:'110px',transform:'translateX(-50%)',zIndex:'25',padding:'12px 16px',maxWidth:'min(88vw,420px)',border:'1px solid #d2bb7b88',borderRadius:'12px',background:'rgba(8,20,14,.92)',color:'#f2efdf',font:'12px/1.45 system-ui,sans-serif',textAlign:'center',pointerEvents:'none'});document.querySelector('#game').appendChild(el);}
-    el.innerHTML='<strong></strong><br><span></span>';el.querySelector('strong').textContent=title;el.querySelector('span').textContent=msg;el.style.display='block';
-    clearTimeout(el._hideTimer);el._hideTimer=setTimeout(()=>el.style.display='none',2800);
+  function dynamicBox(parent, w,h,d, material,x,y,z) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
+    mesh.position.set(x,y,z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
   }
-  function addTarget(mesh,title,detail,action){mesh.userData.cigsInteraction={title,detail,action};interactables.push(mesh);}
-  function buildDorm(name,cx,cz,variant){
-    const gy=heightAt(cx,cz),base=gy+.02,w=25,d=17,h=3.7;
-    // Pátio de chegada, passarela e piso interno.
-    box(root,31,.16,24,mats.floor,cx,base-.02,cz);
-    box(root,4,.12,11,mats.wood,cx,base+.06,cz-14);
-    box(root,w,.22,d,mats.floor,cx,base+.1,cz);
-    // Fachada em quatro segmentos: abertura central para entrada.
-    box(root,w,h,.42,mats.wall,cx,base+h/2,cz+d/2);
-    box(root,7.6,h,.42,mats.wall,cx-8.7,base+h/2,cz-d/2);
-    box(root,7.6,h,.42,mats.wall,cx+8.7,base+h/2,cz-d/2);
-    box(root,.42,h,d,mats.wall,cx-w/2,base+h/2,cz);
-    box(root,.42,h,d,mats.wall,cx+w/2,base+h/2,cz);
-    obstacle(cx,cz+d/2,w,.42);obstacle(cx-w/2,cz,.42,d);obstacle(cx+w/2,cz,.42,d);
-    obstacle(cx-8.7,cz-d/2,7.6,.42);obstacle(cx+8.7,cz-d/2,7.6,.42);
-    // Cobertura, beiral, colunas e marquise.
-    box(root,w+1,.24,d+1,mats.roof,cx,base+h+.16,cz);
-    box(root,10,.2,3,mats.roof,cx,base+3.95,cz-d/2-1.1);
-    for(const x of [cx-4.7,cx+4.7])box(root,.32,4,.32,mats.trim,x,base+2,cz-d/2-2.1);
-    // Divisória central com vão de circulação.
-    box(root,.18,3.1,5.2,mats.inner,cx,base+1.65,cz+2.6);obstacle(cx,cz+2.6,.18,5.2);
-    box(root,8,3.1,.18,mats.inner,cx-8.5,base+1.65,cz+1.4);obstacle(cx-8.5,cz+1.4,8,.18);
-    box(root,8,3.1,.18,mats.inner,cx+8.5,base+1.65,cz+1.4);obstacle(cx+8.5,cz+1.4,8,.18);
-    // Quatro conjuntos de beliches (oito camas) por prédio.
-    let bedNo=0;
-    for(let side of [-1,1])for(let row=0;row<2;row++)for(let col=0;col<2;col++){
-      const x=cx+side*(4.6+col*3.2),z=cz-3.9+row*6.2;
-      const bed=new THREE.Group();bed.position.set(x,base,z);root.add(bed);
-      box(bed,2.25,.22,3.15,mats.metal,0,.65,0);
-      box(bed,2.12,.22,3.02,mats.mattress,0,.9,0);
-      box(bed,2.12,.12,1.35,mats.blanket,0,1.07,.75);
-      box(bed,2.15,.16,.22,mats.wood,0,1.08,-1.48);
-      for(const bx of [-.95,.95])box(bed,.12,.62,.12,mats.metal,bx,.31,-1.25);
-      const state={occupied:false};
-      addTarget(bed,'Cama do alojamento', 'Toque para reservar ou liberar esta cama',()=>{
-        state.occupied=!state.occupied;
-        bed.children[2].material=state.occupied?mats.dark:mats.blanket;
-        notice(name, state.occupied?'Cama marcada como ocupada neste dispositivo.':'Cama liberada neste dispositivo.');
+  function addObstacle(x,z,w,d) {
+    obstacles.push({ x,z,halfW:w/2+.14,halfD:d/2+.14 });
+  }
+  function addTarget(mesh,title,detail,action) {
+    mesh.userData.cigsInteraction = { title,detail,action };
+    interactables.push(mesh);
+  }
+  function cylinder(parent, radiusTop, radiusBottom, height, material, x,y,z,segments=12) {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop,radiusBottom,height,segments),material);
+    mesh.position.set(x,y,z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+  function makeSign(text,x,y,z,width=7.4,height=.9) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024; canvas.height = 180;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#1d382b'; ctx.fillRect(0,0,1024,180);
+    ctx.strokeStyle = '#c6ad72'; ctx.lineWidth = 9; ctx.strokeRect(7,7,1010,166);
+    ctx.fillStyle = '#f2ead8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold 58px Arial'; ctx.fillText(text,512,90);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(width,height),
+      new THREE.MeshBasicMaterial({map:texture,toneMapped:false}));
+    panel.position.set(x,y,z);
+    root.add(panel);
+  }
+  function notice(title,message) {
+    let el = document.querySelector('#world-notice');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'world-notice';
+      Object.assign(el.style,{
+        position:'absolute',left:'50%',bottom:'110px',transform:'translateX(-50%)',
+        zIndex:'25',padding:'12px 16px',maxWidth:'min(88vw,420px)',
+        border:'1px solid #d2bb7b88',borderRadius:'12px',
+        background:'rgba(8,20,14,.94)',color:'#f2efdf',
+        font:'12px/1.45 system-ui,sans-serif',textAlign:'center',pointerEvents:'none'
       });
-      bedNo++;
+      document.querySelector('#game').appendChild(el);
     }
-    // Armários individuais na parede do fundo.
-    for(let i=0;i<8;i++){
-      const x=cx-9.2+i*2.62,z=cz+7.65;
-      const locker=box(root,1.05,2.35,.72,mats.metal,x,base+1.25,z);
-      const lockerDoor=box(root,.88,2.12,.09,mats.trim,x,base+1.25,z-.4);
-      box(root,.07,.14,.08,mats.gold||mats.wood,x+.32,base+1.25,z-.48);
-      const lockerState={open:false};
-      addTarget(locker,'Armário individual','Toque para abrir ou fechar o compartimento',()=>{
-        lockerState.open=!lockerState.open;lockerDoor.rotation.y=lockerState.open?-.9:0;
-        notice('Armário individual',lockerState.open?'Compartimento aberto.':'Compartimento fechado.');
+    el.innerHTML = '<strong></strong><br><span></span>';
+    el.querySelector('strong').textContent = title;
+    el.querySelector('span').textContent = message;
+    el.style.display = 'block';
+    clearTimeout(el._hideTimer);
+    el._hideTimer = setTimeout(() => { el.style.display='none'; }, 2800);
+  }
+
+  function buildBunk(name,cx,base,x,z,index) {
+    const bunk = new THREE.Group();
+    bunk.name = name + ' — beliche ' + index;
+    root.add(bunk);
+    const y0 = base;
+    const postX = [-1.02,1.02], postZ = [-1.48,1.48];
+    // Four steel uprights, feet and protective caps.
+    for (const px of postX) for (const pz of postZ) {
+      staticBox(.105,3.42,.105,M.steel,cx+px,y0+1.71,z+pz);
+      cylinder(root,.085,.085,.055,M.brass,cx+px,y0+.08,z+pz,8);
+      staticBox(.16,.07,.16,M.steelDark,cx+px,y0+3.43,z+pz);
+    }
+    // Lower and upper frames, slats, mattresses and bedding.
+    for (const level of [0,1]) {
+      const y = y0 + .64 + level*1.72;
+      staticBox(2.18,.12,3.08,M.steel,cx,y,z);
+      for (let k=0;k<7;k++) staticBox(2.04,.055,.12,M.woodLight,cx,y+.09,z-1.28+k*.42);
+      staticBox(2.04,.18,2.9,M.mattress,cx,y+.2,z);
+      staticBox(1.98,.12,1.52,level?M.blanketAlt:M.blanket,cx,y+.36,z+.55);
+      staticBox(.82,.16,.58,M.pillow,cx,y+.39,z-1.05);
+      // Guard rails on the upper bunk and a low retaining rail on the lower bunk.
+      if (level===1) {
+        for (const side of [-1,1]) {
+          staticBox(.075,.52,2.95,M.steel,cx+side*1.02,y+.34,z);
+          for (let q=0;q<5;q++) staticBox(.065,.48,.065,M.steel,cx+side*1.02,y+.34,z-1.12+q*.56);
+        }
+        staticBox(2.08,.09,.08,M.steel,cx,y+.57,z-1.49);
+      } else {
+        staticBox(.075,.28,2.9,M.steel,cx-1.02,y+.2,z);
+      }
+      // Clickable transparent hit target; the visible bed remains instanced.
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(1.92,.32,2.72),
+        new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+      hit.position.set(cx,y+.27,z);
+      root.add(hit);
+      const state = { reserved:false };
+      addTarget(hit,'Beliche — '+name,'Toque para reservar ou liberar este leito',()=>{
+        state.reserved=!state.reserved;
+        notice('Alojamento '+name,state.reserved?'Leito reservado neste dispositivo.':'Leito liberado neste dispositivo.');
       });
     }
-    // Janelas frontais, luminárias e ventilação.
-    for(let i=0;i<5;i++){
-      const x=cx-9+i*4.5;
-      box(root,2.2,1.25,.1,mats.glass,x,base+2.45,cz-d/2-.23);
-      box(root,2.4,.12,.35,mats.trim,x,base+3.12,cz-d/2-.3);
+    // Side ladder with rounded rails and six rungs.
+    const ladderX = cx + 1.24;
+    for (const dz of [-.88,.88]) {
+      const rail = dynamicBox(root,.075,3.05,.075,M.steel,ladderX,y0+1.55,z+dz);
+      rail.rotation.x = dz<0?-.05:.05;
     }
-    for(const x of [cx-8,cx,cx+8]){
-      const lamp=new THREE.PointLight(0xffd9a5,.35,8,2);lamp.position.set(x,base+3.2,cz);root.add(lamp);
+    for (let r=0;r<7;r++) staticBox(.1,.075,1.72,M.steel,ladderX,y0+.22+r*.48,z);
+    // Individual storage trunk beneath the lower frame.
+    staticBox(1.18,.56,.72,M.crate,cx,y0+.29,z+1.92);
+    staticBox(.92,.055,.035,M.brass,cx,y0+.42,z+1.55);
+    staticBox(.16,.12,.05,M.steelDark,cx+.42,y0+.3,z+1.54);
+  }
+
+  function buildBathroom(name,cx,base,cz) {
+    const sx=cx+17, sz=cz;
+    // Separate attached sanitary wing with open front for clear navigation.
+    staticBox(7.8,.18,12.8,M.concrete,sx,base+.02,sz);
+    staticBox(7.8,3.15,.22,M.wall,sx,base+1.58,sz+6.3);
+    staticBox(.22,3.15,12.8,M.wall,sx-3.9,base+1.58,sz);
+    staticBox(.22,3.15,12.8,M.wall,sx+3.9,base+1.58,sz);
+    staticBox(7.4,.045,12.4,M.tile,sx,base+.14,sz);
+    // Ceramic wall wainscot and top trim.
+    for (let i=0;i<6;i++) staticBox(.025,2.45,12.2,M.trim,sx-3.25+i*1.3,base+1.38,sz);
+    // Three individual showers: partitions, plumbing, shower heads and drains.
+    for (let i=0;i<3;i++) {
+      const x=sx-2.45+i*2.45, z=sz+4.25;
+      staticBox(1.95,.09,3.45,M.concrete,x,base+.22,z);
+      for (const side of [-1,1]) staticBox(.11,2.25,3.45,M.trim,x+side*1.02,base+1.3,z);
+      staticBox(1.95,.1,.11,M.trim,x,base+2.4,z-1.68);
+      const glass=dynamicBox(root,1.82,1.95,.055,M.glass,x,base+1.28,z+1.68);
+      const showerState={open:false};
+      addTarget(glass,'Ducha individual','Box de banho do alojamento',()=>{
+        showerState.open=!showerState.open;
+        glass.rotation.y=showerState.open?-.55:0;
+        notice('Área de banho',showerState.open?'Divisória aberta.':'Divisória fechada.');
+      });
+      cylinder(root,.055,.055,.62,M.steel,x+.72,base+2.02,z+.5,10);
+      cylinder(root,.19,.19,.07,M.steel,x+.72,base+2.34,z+.5,12);
+      cylinder(root,.14,.14,.035,M.steel,x,base+.19,z+.8,12);
+      staticBox(.45,.045,.45,M.steel,x,base+.18,z+.8);
     }
-    sign(name,cx,base+3.1,cz-d/2-.24);
-    // Banheiros e duchas ficam em um anexo lateral separado.
-    const sx=cx+17,sz=cz+1;
-    box(root,7,.16,12,mats.floor,sx,base+.02,sz);
-    box(root,7,2.8,.25,mats.wall,sx,base+1.4,sz+6);
-    box(root,.25,2.8,12,mats.wall,sx-3.5,base+1.4,sz);
-    box(root,.25,2.8,12,mats.wall,sx+3.5,base+1.4,sz);
-    obstacle(sx,sz+6,7,.25);obstacle(sx-3.5,sz,.25,12);obstacle(sx+3.5,sz,.25,12);
-    // Piso cerâmico, duchas equipadas, divisórias e ralos.
-    box(root,6.7,.035,11.7,mats.tile,sx,base+.115,sz);
-    for(let i=0;i<3;i++){
-      const showerX=sx-2.2+i*2.2;
-      const shower=box(root,1.35,2.2,.16,mats.glass,showerX,base+1.1,sz+5.7);
-      box(root,.12,2.15,2.5,mats.trim,showerX-.72,base+1.08,sz+4.4);
-      box(root,.12,2.15,2.5,mats.trim,showerX+.72,base+1.08,sz+4.4);
-      const pipe=box(root,.07,1.65,.07,mats.metal,showerX+.48,base+1.55,sz+5.05);
-      const head=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,.08,12),mats.metal);head.rotation.x=Math.PI/2;head.position.set(showerX,base+2.55,sz+5.05);root.add(head);
-      const drain=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.025,12),mats.metal);drain.position.set(showerX,base+.15,sz+4.65);root.add(drain);
-      addTarget(shower,'Box do chuveiro','Ducha individual do alojamento',()=>notice('Área de banho','Box de banho selecionado.'));
+    // Double wash counter with ceramic basins, taps, mirrors and backsplash.
+    staticBox(6.25,.18,1.18,M.wood,sx,base+1.02,sz-3.55);
+    staticBox(6.25,1.25,.12,M.wall,sx,base+.65,sz-4.15);
+    for (const dx of [-1.75,0,1.75]) {
+      const basin=cylinder(root,.46,.37,.15,M.ceramic,sx+dx,base+1.15,sz-3.55,20);
+      basin.scale.z=.72;
+      cylinder(root,.045,.055,.34,M.steel,sx+dx,base+1.39,sz-3.91,8);
+      staticBox(1.12,.86,.045,M.mirror,sx+dx,base+2.18,sz-4.18);
+      staticBox(1.25,.06,.07,M.trim,sx+dx,base+2.65,sz-4.18);
     }
-    // Bancada dupla com cubas, torneiras e espelhos.
-    box(root,5.7,.18,1.15,mats.wood,sx,base+.92,sz-3.7);
-    for(const dx of [-1.35,1.35]){
-      const basin=new THREE.Mesh(new THREE.CylinderGeometry(.48,.4,.16,20),mats.ceramic);basin.scale.z=.72;basin.position.set(sx+dx,base+1.06,sz-3.7);root.add(basin);
-      const tap=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.42,8),mats.metal);tap.position.set(sx+dx,base+1.28,sz-4.02);root.add(tap);
-      const mirror=new THREE.Mesh(new THREE.PlaneGeometry(1.35,1.05),mats.mirror);mirror.position.set(sx+dx,base+2.15,sz-5.88);root.add(mirror);
-    }
-    // Três cabines sanitárias com portas e divisórias próprias.
-    for(let i=0;i<3;i++){
-      const tx=sx-2.15+i*2.15,tz=sz+.35;
-      box(root,1.85,2.05,.1,mats.trim,tx,base+1.02,tz+1.15);
-      box(root,.1,2.05,2.3,mats.trim,tx-.92,base+1.02,tz);
-      box(root,.1,2.05,2.3,mats.trim,tx+.92,base+1.02,tz);
-      const toiletBase=new THREE.Mesh(new THREE.CylinderGeometry(.36,.4,.42,16),mats.ceramic);toiletBase.position.set(tx,base+.39,tz+.55);root.add(toiletBase);
-      const bowl=new THREE.Mesh(new THREE.TorusGeometry(.28,.09,8,18),mats.ceramic);bowl.rotation.x=Math.PI/2;bowl.position.set(tx,base+.63,tz+.55);root.add(bowl);
-      const tank=box(root,.62,.82,.24,mats.ceramic,tx,base+1.02,tz+1.02);
-      const door=box(root,1.55,1.85,.09,mats.wood,tx,base+.95,tz-.12);
+    // Three WC cubicles with partitions, hinged doors and complete toilet props.
+    for (let i=0;i<3;i++) {
+      const x=sx-2.45+i*2.45,z=sz-.1;
+      staticBox(2.2,2.18,.12,M.trim,x,base+1.1,z+1.12);
+      staticBox(.12,2.18,2.25,M.trim,x-1.04,base+1.1,z);
+      staticBox(.12,2.18,2.25,M.trim,x+1.04,base+1.1,z);
+      cylinder(root,.38,.42,.38,M.ceramic,x,base+.42,z+.48,18);
+      const bowl=new THREE.Mesh(new THREE.TorusGeometry(.28,.085,8,18),M.ceramic);
+      bowl.rotation.x=Math.PI/2;bowl.position.set(x,base+.64,z+.48);root.add(bowl);
+      staticBox(.62,.78,.25,M.ceramic,x,base+1.0,z+1.02);
+      const door=dynamicBox(root,1.76,1.9,.085,M.wood,x,base+.98,z-.12);
       const state={open:false};
-      addTarget(door,'Cabine sanitária','Toque para abrir ou fechar a porta da cabine',()=>{state.open=!state.open;door.rotation.y=state.open?-.95:0;notice('Sanitário',state.open?'Cabine aberta.':'Cabine fechada.');});
+      addTarget(door,'Cabine sanitária','Toque para abrir ou fechar a porta',()=>{
+        state.open=!state.open;door.rotation.y=state.open?-.92:0;
+        notice('Sanitário',state.open?'Cabine aberta.':'Cabine fechada.');
+      });
+      staticBox(.12,.12,.08,M.brass,x+.68,base+1.0,z-.2);
     }
-    // Banco, ganchos e luminárias de teto.
-    box(root,3.8,.22,.65,mats.wood,sx,base+.48,sz-1.8);
-    for(let i=0;i<3;i++){const hook=new THREE.Mesh(new THREE.TorusGeometry(.09,.025,6,10),mats.metal);hook.position.set(sx-1+i,base+1.8,sz-5.7);root.add(hook);}
-    const bathLight=new THREE.PointLight(0xffe2b5,.42,9,2);bathLight.position.set(sx,base+2.55,sz);root.add(bathLight);
+    // Bench, hooks, towel shelf, waste bin and ceiling lighting.
+    staticBox(4.4,.22,.7,M.wood,sx,base+.52,sz-1.7);
+    staticBox(4.4,.07,.72,M.steel,sx,base+.37,sz-1.7);
+    for(let i=0;i<4;i++) {
+      const hook=cylinder(root,.035,.035,.22,M.brass,sx-1.5+i,base+2.0,sz-5.9,8);
+      hook.rotation.x=Math.PI/2;
+    }
+    staticBox(.9,1.1,.9,M.dark,sx+3.05,base+.7,sz-5.25);
+    const light=new THREE.PointLight(0xffe2b5,.45,12,2);
+    light.position.set(sx,base+2.8,sz);root.add(light);
+    makeSign('SANITÁRIOS',sx,base+2.95,sz-6.42,4.5,.58);
+    addObstacle(sx-3.9,sz,.22,12.8);addObstacle(sx+3.9,sz,.22,12.8);
+    addObstacle(sx,sz+6.3,7.8,.22);
   }
-  // Dois blocos separados, com pátio arborizado e ligação pedonal.
-  buildDorm('ALOJAMENTO A',-112,112,0);
-  buildDorm('ALOJAMENTO B',-76,112,1);
-  const pathMat=new THREE.MeshStandardMaterial({color:0x8b8063,roughness:1});
-  for(let i=0;i<13;i++){
-    const z=91+i*1.7;const x=-94+Math.sin(i*.32)*2.2;
-    const p=new THREE.Mesh(new THREE.BoxGeometry(4.2,.1,2),pathMat);p.position.set(x,heightAt(x,z)+.05,z);p.receiveShadow=true;root.add(p);
+
+  function buildDorm(name,cx,cz) {
+    const base=heightAt(cx,cz)+.04;
+    const w=27,d=20,front=cz-d/2,back=cz+d/2,wallH=3.85;
+    // Concrete foundation, timber floor, skirting and individually readable floorboards.
+    staticBox(w+1,.28,d+1,M.concrete,cx,base-.14,cz);
+    staticBox(w,.16,d,M.floor,cx,base+.06,cz);
+    for(let i=0;i<35;i++) {
+      const x=cx-13+i*.76;
+      staticBox(.025,.018,d-.35,M.woodLight,x,base+.15,cz);
+    }
+    staticBox(w,.12,.18,M.woodLight,cx,base+.22,front+.18);
+    staticBox(w,.12,.18,M.woodLight,cx,base+.22,back-.18);
+    // Exterior walls: dark lower panels, light upper plaster, and a wide entrance.
+    staticBox(w,2.25,.3,M.wallLower,cx,base+1.125,back);
+    staticBox(w,1.45,.3,M.wall,cx,base+3.0,back);
+    staticBox(.3,wallH,d,M.wallLower,cx-w/2,base+wallH/2,cz);
+    staticBox(.3,wallH,d,M.wallLower,cx+w/2,base+wallH/2,cz);
+    staticBox(9.4,wallH,.3,M.wallLower,cx-8.8,base+wallH/2,front);
+    staticBox(9.4,wallH,.3,M.wallLower,cx+8.8,base+wallH/2,front);
+    staticBox(9.4,1.55,.3,M.wall,cx-8.8,base+3.05,front);
+    staticBox(9.4,1.55,.3,M.wall,cx+8.8,base+3.05,front);
+    // Interior wall bands, corner trims and structural posts.
+    for(const x of [cx-13.32,cx+13.32]) {
+      staticBox(.08,.14,d,M.trim,x,base+2.45,cz);
+      staticBox(.08,.14,d,M.trim,x,base+3.78,cz);
+    }
+    for(const x of [cx-12.9,cx+12.9]) for(const z of [front+.45,back-.45])
+      staticBox(.22,wallH,.22,M.wood,x,base+wallH/2,z);
+    // Gabled roof, eaves, ridge beam and visible rafters.
+    const roofL=dynamicBox(root,w+1,.24,11.1,M.roof,cx,base+4.48,cz-4.7);
+    roofL.rotation.x=-.18;
+    const roofR=dynamicBox(root,w+1,.24,11.1,M.roof,cx,base+4.48,cz+4.7);
+    roofR.rotation.x=.18;
+    staticBox(w+1.4,.22,.28,M.roofEdge,cx,base+5.45,cz);
+    for(let i=0;i<9;i++) {
+      const x=cx-12+i*3;
+      const beam1=dynamicBox(root,.16,.18,10.8,M.wood,x,base+4.55,cz-4.55);beam1.rotation.x=-.18;
+      const beam2=dynamicBox(root,.16,.18,10.8,M.wood,x,base+4.55,cz+4.55);beam2.rotation.x=.18;
+    }
+    for(const z of [front-.55,back+.55]) staticBox(w+1.2,.18,.24,M.roofEdge,cx,base+4.0,z);
+    // Main entrance canopy and two hinged timber-and-metal doors.
+    staticBox(8.2,.18,2.1,M.roof,cx,base+4.02,front-1.0);
+    for(const x of [cx-4,cx+4]) staticBox(.2,3.6,.2,M.trim,x,base+1.8,front-1.8);
+    const doorL=new THREE.Group();doorL.position.set(cx-2.25,base,front-.04);root.add(doorL);
+    const leafL=dynamicBox(doorL,2.18,3.05,.12,M.wood,1.09,1.55,0);
+    staticBox(1.9,2.78,.045,M.lockerDoor,cx-1.16,base+1.55,front-.12);
+    const doorR=new THREE.Group();doorR.position.set(cx+2.25,base,front-.04);root.add(doorR);
+    dynamicBox(doorR,2.18,3.05,.12,M.wood,-1.09,1.55,0);
+    for(const [group,side] of [[doorL,1],[doorR,-1]]) {
+      const state={open:false};
+      addTarget(group,'Entrada '+name,'Toque para abrir ou fechar as portas do alojamento',()=>{
+        state.open=!state.open;group.rotation.y=state.open?side*.92:0;
+        notice(name,state.open?'Entrada aberta.':'Entrada fechada.');
+      });
+    }
+    // Windows with frames, sills and crossbars on both long walls.
+    for(const side of [-1,1]) for(let i=0;i<4;i++) {
+      const z=cz-6.4+i*4.25,x=cx+side*13.48;
+      const pane=dynamicBox(root,.055,1.22,1.72,M.glass,x,base+2.72,z);
+      staticBox(.12,1.48,.11,M.trim,x+side*.035,base+2.72,z-.94);
+      staticBox(.12,1.48,.11,M.trim,x+side*.035,base+2.72,z+.94);
+      staticBox(.12,.11,1.98,M.trim,x+side*.035,base+2.03,z);
+      staticBox(.12,.11,1.98,M.trim,x+side*.035,base+3.41,z);
+      staticBox(.15,.075,1.82,M.wood,x+side*.08,base+2.72,z);
+      pane.material=M.glass;
+    }
+    // Eight double bunks per block: sixteen sleeping places with ladders and footlockers.
+    let bunkIndex=0;
+    for(const side of [-1,1]) for(let row=0;row<4;row++) {
+      const x=cx+side*8.65,z=cz-6.25+row*4.15;
+      buildBunk(name,x,base,z,++bunkIndex);
+    }
+    // Lockers, name plates, hooks, benches and equipment shelves at the rear.
+    for(let i=0;i<8;i++) {
+      const x=cx-10.8+i*3.08,z=back-.42;
+      staticBox(1.0,2.3,.82,M.locker,x,base+1.25,z);
+      const lockerDoor=dynamicBox(root,.86,2.12,.075,M.lockerDoor,x,base+1.25,z-.45);
+      staticBox(.08,.15,.07,M.brass,x+.3,base+1.25,z-.51);
+      const state={open:false};
+      addTarget(lockerDoor,'Armário individual','Toque para abrir ou fechar o armário',()=>{
+        state.open=!state.open;lockerDoor.rotation.y=state.open?-.82:0;
+        notice('Armário individual',state.open?'Armário aberto.':'Armário fechado.');
+      });
+      staticBox(.76,.035,.62,M.woodLight,x,base+2.46,z);
+    }
+    staticBox(4.4,.18,.72,M.wood,cx,base+.52,cz+8.15);
+    staticBox(4.4,.07,.76,M.steel,cx,base+.36,cz+8.15);
+    for(let i=0;i<4;i++) {
+      const hook=cylinder(root,.035,.035,.2,M.brass,cx-1.5+i,base+2.05,back-.8,8);
+      hook.rotation.x=Math.PI/2;
+    }
+    // Ceiling fixtures, wall lights, ventilation grilles and a large wall noticeboard.
+    for(const x of [cx-8,cx,cx+8]) {
+      staticBox(.75,.12,.75,M.steelDark,x,base+3.82,cz);
+      const lamp=dynamicBox(root,.56,.1,.56,M.lamp,x,base+3.72,cz);
+      const point=new THREE.PointLight(0xffdfb4,.55,15,2);
+      point.position.set(x,base+3.45,cz);root.add(point);
+    }
+    for(const side of [-1,1]) for(let i=0;i<3;i++) {
+      const x=cx+side*13.31,z=cz-5+i*5;
+      staticBox(.07,.62,1.25,M.steel,x,base+3.05,z);
+      for(let k=0;k<4;k++) staticBox(.09,.045,1.12,M.trim,x+side*.045,base+2.82+k*.15,z);
+    }
+    staticBox(4.5,1.55,.12,M.wood,cx,base+2.5,back-.22);
+    staticBox(4.18,1.25,.04,M.trim,cx,base+2.5,back-.15);
+    makeSign(name,cx,base+3.28,front-.22,7.8,.82);
+    makeSign('QUADRO DE AVISOS',cx,base+2.52,back-.1,4.0,.62);
+    // Outside paved apron, approach path and planted perimeter.
+    staticBox(w+4,.14,5.5,M.concrete,cx,base-.02,front-3.1);
+    staticBox(4,.1,10,M.woodLight,cx,base+.02,front-8.0);
+    for(const x of [cx-14.2,cx+14.2]) {
+      staticBox(.28,.22,3.8,M.trim,x,base+.08,front-2.6);
+      addObstacle(x,cz, .28, d);
+    }
+    addObstacle(cx,back,w,.3);
+    addObstacle(cx-8.8,front,9.4,.3);
+    addObstacle(cx+8.8,front,9.4,.3);
+    addObstacle(cx-w/2,cz,.3,d);
+    addObstacle(cx+w/2,cz,.3,d);
+    // Interior partitions frame the sanitary/storage end without blocking the center aisle.
+    staticBox(.16,2.9,4.2,M.wallLower,cx-5.2,base+1.45,cz+7.7);
+    staticBox(.16,2.9,4.2,M.wallLower,cx+5.2,base+1.45,cz+7.7);
+    buildBathroom(name,cx,base,cz+1);
   }
-  const treeMat=new THREE.MeshStandardMaterial({color:0x31583a,roughness:1});
-  const trunkMat=new THREE.MeshStandardMaterial({color:0x493727,roughness:1});
-  for(const [x,z] of [[-132,96],[-132,128],[-56,96],[-56,128],[-94,145]]){
-    const y=heightAt(x,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.35,5,7),trunkMat);trunk.position.set(x,y+2.5,z);root.add(trunk);
-    const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.8,1),treeMat);crown.position.set(x,y+5.2,z);crown.scale.y=.75;root.add(crown);obstacles.push({x,z,halfW:.7,halfD:.7});
+
+  buildDorm('ALOJAMENTO A',-112,112);
+  buildDorm('ALOJAMENTO B',-76,112);
+
+  // Pedestrian connection, low garden edging and sheltered outdoor seating.
+  const pathMat=M.concrete;
+  for(let i=0;i<17;i++) {
+    const z=89+i*1.75,x=-94+Math.sin(i*.24)*1.8;
+    staticBox(4.6,.1,1.65,pathMat,x,heightAt(x,z)+.06,z);
   }
+  for(const [x,z] of [[-133,96],[-133,128],[-55,96],[-55,128],[-94,145]]) {
+    const y=heightAt(x,z);
+    cylinder(root,.22,.38,4.8,M.wood,x,y+2.4,z,8);
+    const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.55,1),mat(0x31583a,.98));
+    crown.position.set(x,y+5,z);crown.scale.y=.78;crown.castShadow=true;root.add(crown);
+    obstacles.push({x,z,halfW:.7,halfD:.7});
+  }
+
   return {
     obstacles,
-    interact(raycaster,pointer,camera){
+    interact(raycaster,pointer,camera) {
       raycaster.setFromCamera(pointer,camera);
-      const hit=raycaster.intersectObjects(interactables,true).find(h=>{let o=h.object;while(o&&!o.userData.cigsInteraction)o=o.parent;return !!o;});
-      if(!hit)return false;let target=hit.object;while(target&&!target.userData.cigsInteraction)target=target.parent;
-      const data=target.userData.cigsInteraction;data.action();return true;
+      const hits=raycaster.intersectObjects(interactables,true);
+      const hit=hits.find(h=>{
+        let object=h.object;
+        while(object&&!object.userData.cigsInteraction)object=object.parent;
+        return !!object;
+      });
+      if(!hit)return false;
+      let target=hit.object;
+      while(target&&!target.userData.cigsInteraction)target=target.parent;
+      if(!target)return false;
+      target.userData.cigsInteraction.action();
+      return true;
     }
   };
 }
