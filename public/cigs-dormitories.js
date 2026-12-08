@@ -298,9 +298,11 @@ export function createCigsDormitories(scene, heightAt) {
     for(const side of [-1,1]) for(let i=0;i<4;i++) {
       const z=cz-6.4+i*4.25,x=cx+side*13.48;
       const pane=dynamicBox(root,.055,1.22,1.72,M.glass,x,base+2.72,z);
-      staticBox(.12,1.48,1.98,M.trim,x+side*.035,base+2.72,z);
+      staticBox(.12,1.48,.11,M.trim,x+side*.035,base+2.72,z-.94);
+      staticBox(.12,1.48,.11,M.trim,x+side*.035,base+2.72,z+.94);
+      staticBox(.12,.11,1.98,M.trim,x+side*.035,base+2.03,z);
+      staticBox(.12,.11,1.98,M.trim,x+side*.035,base+3.41,z);
       staticBox(.15,.075,1.82,M.wood,x+side*.08,base+2.72,z);
-      staticBox(.15,1.38,.075,M.wood,x+side*.08,base+2.72,z);
       pane.material=M.glass;
     }
     // Eight double bunks per block: sixteen sleeping places with ladders and footlockers.
@@ -352,6 +354,8 @@ export function createCigsDormitories(scene, heightAt) {
       addObstacle(x,cz, .28, d);
     }
     addObstacle(cx,back,w,.3);
+    addObstacle(cx-8.8,front,9.4,.3);
+    addObstacle(cx+8.8,front,9.4,.3);
     addObstacle(cx-w/2,cz,.3,d);
     addObstacle(cx+w/2,cz,.3,d);
     // Interior partitions frame the sanitary/storage end without blocking the center aisle.
