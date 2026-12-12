@@ -1,9 +1,9 @@
 // E.B. Game Experience System (GES) — single source of truth for runtime feel and rendering.
 export function createGameExperienceSystem({THREE,renderer,camera,root,mobile,sun}) {
-  const state={mode:'auto',renderScale:mobile?.94:1,fps:0,gait:0,qualityLabel:'AUTOMÁTICA'};
+  const state={mode:'auto',renderScale:mobile?.99:1,fps:0,gait:0,qualityLabel:'AUTOMÁTICA'};
   const cameraLook=new THREE.Vector3();
   let frames=0,windowStart=performance.now(),lastAdjust=windowStart;
-  const maxScale=mobile?1:1;
+  const maxScale=mobile?.99:1;
   const minScale=mobile?.68:.78;
   const maxDpr=mobile?1.25:1.6;
   const qualityButton=document.querySelector('#quality');
@@ -105,5 +105,5 @@ export function createGameExperienceSystem({THREE,renderer,camera,root,mobile,su
   renderer.domElement.style.filter='none';
   renderer.domElement.style.imageRendering='auto';
   setMode('auto');
-  return {state,applyResolution,setMode,cycleMode,getLabel,resize,recordFrame,movementResponse,gaitStep,followCamera,dispose};
+  return {state,applyResolution,setMode,cycleMode,getLabel,resize,recordFrame,movementResponse,gaitStep,animateCharacter,followCamera,dispose};
 }
