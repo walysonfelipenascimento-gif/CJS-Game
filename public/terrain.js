@@ -10,6 +10,7 @@ import { createCigsDiningInterior } from './cigs-dining-interior.js';
 import { createCigsCommunityCenter } from './cigs-community-center.js';
 import { createCigsSportsLeisure } from './cigs-sports-leisure.js';
 import { createRecruitmentCampus } from './recruitment-campus.js';
+import { createGameExperienceSystem } from './game-experience-system.js';
 
 const root=document.querySelector('#game');
 const rotateButton=document.querySelector('#rotate-button');
@@ -18,7 +19,7 @@ const loading=document.querySelector('#loading');
 const lowPowerDevice=matchMedia('(pointer: coarse)').matches||(navigator.hardwareConcurrency||8)<=6;
 const welcome=document.querySelector('#welcome');
 const renderer=new THREE.WebGLRenderer({antialias:!lowPowerDevice,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,lowPowerDevice?.72:1.25));
+renderer.setPixelRatio(Math.min(devicePixelRatio,lowPowerDevice?1.18:1.5));
 renderer.setSize(root.clientWidth||innerWidth,root.clientHeight||innerHeight,false);
 renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;';
 renderer.shadowMap.enabled=!lowPowerDevice;
@@ -37,6 +38,7 @@ const hemi=new THREE.HemisphereLight(0xd9e9ef,0x263a20,1.65);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe6b5,3.1);sun.position.set(-55,85,-35);sun.castShadow=!lowPowerDevice;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
 const fill=new THREE.DirectionalLight(0xb5c9a1,.82);fill.position.set(45,28,35);scene.add(fill);
 const canopyGlow=new THREE.HemisphereLight(0xc9dfce,0x283d27,.48);scene.add(canopyGlow);
+const GES=createGameExperienceSystem({THREE,renderer,camera,root,mobile:lowPowerDevice,sun});
 
 function heightAt(x,z){
  const natural=Math.sin(x*.075)*1.5+Math.cos(z*.065)*1.15+Math.sin((x+z)*.035)*2.2+Math.cos(x*.018-z*.027)*2.4;
@@ -542,10 +544,9 @@ function addToGrid(grid,item,minX,maxX,minZ,maxZ){for(let gx=Math.floor(minX/COL
 for(const o of collisionObstacles)addToGrid(collisionGrid,o,o.x-o.halfW,o.x+o.halfW,o.z-o.halfD,o.z+o.halfD);
 for(const o of treeObstacles)addToGrid(treeGrid,o,o.x-o.radius,o.x+o.radius,o.z-o.radius,o.z+o.radius);
 function nearby(grid,x,z){const found=new Set();const gx=Math.floor(x/COLLISION_CELL),gz=Math.floor(z/COLLISION_CELL);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const bucket=grid.get(`${gx+dx},${gz+dz}`);if(bucket)for(const item of bucket)found.add(item);}return found;}
-const clock=new THREE.Clock();let quality=!lowPowerDevice,frames=0,stamp=performance.now();
-function applyQuality(){const ratio=quality?Math.min(devicePixelRatio,lowPowerDevice?.88:1.25):Math.min(devicePixelRatio,lowPowerDevice?.62:.82);renderer.setPixelRatio(ratio);renderer.setSize(root.clientWidth||innerWidth,root.clientHeight||innerHeight,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';renderer.shadowMap.enabled=quality;sun.castShadow=quality;document.querySelector('#quality').textContent='QUALIDADE: '+(quality?'ALTA':'ECONÔMICA');}
-document.querySelector('#quality').addEventListener('click',()=>{quality=!quality;applyQuality();});
-applyQuality();
+const clock=new THREE.Clock();
+const qualityButton=document.querySelector('#quality');
+qualityButton?.addEventListener('click',()=>GES.cycleMode());
 
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
  cigsCampus.update(dt);
@@ -563,7 +564,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  let inputZ=(-Math.cos(yaw)*forward-Math.sin(yaw)*side);
  const inputLength=Math.hypot(inputX,inputZ);if(inputLength>1){inputX/=inputLength;inputZ/=inputLength;}
  const maxSpeed=(sprinting?6.1:4.25)*5;
- const response=moving? (grounded?13:4.5):(grounded?18:1.8);
+ const response=GES.movementResponse(moving,grounded,sprinting);
  horizontalVelocity.x=THREE.MathUtils.damp(horizontalVelocity.x,inputX*maxSpeed,response,dt);
  horizontalVelocity.y=THREE.MathUtils.damp(horizontalVelocity.y,inputZ*maxSpeed,response,dt);
  let nextX=THREE.MathUtils.clamp(player.position.x+horizontalVelocity.x*dt,-340,340);
@@ -586,29 +587,16 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   const angleDelta=Math.atan2(Math.sin(desiredRotation-player.rotation.y),Math.cos(desiredRotation-player.rotation.y));
   player.rotation.y+=angleDelta*(1-Math.exp(-dt*10));
  }
- const walkCycle=performance.now()*.009*Math.min(1,speedNow/3.2);
- const stride=grounded&&moving&&animationMode==='idle'?Math.sin(walkCycle)*(sprinting?.62:.43):0;
- const idle=grounded&&!moving?Math.sin(performance.now()*.0018)*.018:0;
- const resting=animationMode==='rest',saluting=animationMode==='salute',handsup=animationMode==='handsup',holdingTablet=animationMode==='tablet'||(selectedInventoryItem==='tablet'&&tabletProp.visible);
- const leftArmX=holdingTablet?-.92:saluting?.08:handsup?-2.8:resting?.12:-stride*.72+idle;
- const rightArmX=holdingTablet?-.92:saluting?-2.45:handsup?-2.8:resting?.12:stride*.72-idle;
- leftLeg.rotation.x=THREE.MathUtils.damp(leftLeg.rotation.x,stride,14,dt);
- rightLeg.rotation.x=THREE.MathUtils.damp(rightLeg.rotation.x,-stride,14,dt);
- leftArm.rotation.x=THREE.MathUtils.damp(leftArm.rotation.x,leftArmX,12,dt);
- rightArm.rotation.x=THREE.MathUtils.damp(rightArm.rotation.x,rightArmX,12,dt);
- leftForearm.rotation.x=THREE.MathUtils.damp(leftForearm.rotation.x,holdingTablet?-.72:saluting?-.1:handsup?-.12:resting?-.08:moving?-.12:0,10,dt);
- rightForearm.rotation.x=THREE.MathUtils.damp(rightForearm.rotation.x,holdingTablet?-.72:saluting?-.25:handsup?-.12:resting?-.08:moving?-.12:0,10,dt);
+ const holdingTablet=animationMode==='tablet'||(selectedInventoryItem==='tablet'&&tabletProp.visible);
+ const stride=GES.animateCharacter({dt,speed:speedNow,sprinting,moving,grounded,mode:holdingTablet?'tablet':animationMode,joints:{leftLeg,rightLeg,leftArm,rightArm,leftForearm,rightForearm,body},side});
  if(animationMode!=='idle'&&animationMode!=='tablet'){horizontalVelocity.multiplyScalar(Math.exp(-dt*10));}
- body.position.y=THREE.MathUtils.damp(body.position.y,grounded&&moving?Math.abs(Math.sin(walkCycle*2))*.035:0,12,dt);
- body.rotation.z=THREE.MathUtils.damp(body.rotation.z,moving?-side*.055:0,8,dt);
  cigsExpansion.drive(dt,keys,stickVector,player);
  cameraOffset.set(Math.sin(yaw)*5.0,2.85,Math.cos(yaw)*5.0);
  followTarget.set(player.position.x+cameraOffset.x,player.position.y+cameraOffset.y,player.position.z+cameraOffset.z);
- camera.position.lerp(followTarget,1-Math.exp(-dt*5.5));
  const target=new THREE.Vector3(player.position.x-Math.sin(yaw)*2.75,player.position.y+1.42,player.position.z-Math.cos(yaw)*2.75);
- camera.lookAt(target);camera.rotateX(pitch*.32);rankTag.quaternion.copy(camera.quaternion);
- renderer.render(scene,camera);frames++;if(performance.now()-stamp>1000){document.querySelector('#fps').textContent=frames+' FPS';frames=0;stamp=performance.now();}}
-function resizeGame(){const width=Math.max(1,root.clientWidth||document.documentElement.clientWidth||innerWidth);const height=Math.max(1,root.clientHeight||document.documentElement.clientHeight||innerHeight);camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';}
+ GES.followCamera(dt,followTarget,target);camera.rotateX(pitch*.32);rankTag.quaternion.copy(camera.quaternion);
+ renderer.render(scene,camera);const fps=GES.recordFrame();if(fps!==null){const fpsLabel=document.querySelector('#fps');if(fpsLabel)fpsLabel.textContent=fps+' FPS';}}
+function resizeGame(){const width=Math.max(1,root.clientWidth||document.documentElement.clientWidth||innerWidth);const height=Math.max(1,root.clientHeight||document.documentElement.clientHeight||innerHeight);camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';GES.resize();}
 addEventListener('resize',resizeGame,{passive:true});
 addEventListener('orientationchange',()=>setTimeout(resizeGame,120),{passive:true});
 screen.orientation?.addEventListener?.('change',()=>setTimeout(resizeGame,120));

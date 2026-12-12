@@ -142,3 +142,10 @@
 #emote-controls button{padding:8px 10px;border:1px solid #e4d3a877;border-radius:8px;background:#07150dcc;color:#fff0c9;font-size:8px;letter-spacing:.06em;backdrop-filter:blur(9px)}
 #emote-controls button.emote-active{background:#43583c;border-color:#e4cb8c}
 @media(max-width:700px){#player-inventory{bottom:8px}.inventory-slot{width:47px;height:49px}#backpack-panel{right:10px;top:108px;width:min(290px,60vw)}#emote-controls{bottom:68px;gap:4px}#emote-controls button{padding:7px 6px;font-size:7px}}
+
+
+/* GES: preservar nitidez do canvas e reduzir custo de composição em telas touch. */
+#game>canvas{image-rendering:auto;filter:none;backface-visibility:hidden;}
+@media(pointer:coarse){
+ #game-chat,#settings-menu,#player-inventory,#backpack-panel,#command-tablet,#emote-controls button,#chat-toggle,#settings-toggle{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+}
