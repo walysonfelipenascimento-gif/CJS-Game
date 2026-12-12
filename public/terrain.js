@@ -17,7 +17,7 @@ const loading=document.querySelector('#loading');
 const lowPowerDevice=matchMedia('(pointer: coarse)').matches||(navigator.hardwareConcurrency||8)<=6;
 const welcome=document.querySelector('#welcome');
 const renderer=new THREE.WebGLRenderer({antialias:!lowPowerDevice,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,lowPowerDevice?1:1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio,lowPowerDevice?.72:1.25));
 renderer.setSize(root.clientWidth||innerWidth,root.clientHeight||innerHeight,false);
 renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;';
 renderer.shadowMap.enabled=!lowPowerDevice;
@@ -30,7 +30,7 @@ root.prepend(renderer.domElement);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9aabb0);
 scene.fog=new THREE.FogExp2(0x71877b,0.0031);
-const camera=new THREE.PerspectiveCamera(68,(root.clientWidth||innerWidth)/(root.clientHeight||innerHeight),.1,900);
+const camera=new THREE.PerspectiveCamera(64,(root.clientWidth||innerWidth)/(root.clientHeight||innerHeight),.1,900);
 camera.position.set(0,2.2,12);
 const hemi=new THREE.HemisphereLight(0xd9e9ef,0x263a20,1.65);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe6b5,3.1);sun.position.set(-55,85,-35);sun.castShadow=!lowPowerDevice;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
@@ -56,7 +56,7 @@ function heightAt(x,z){
  const sportsBlend=THREE.MathUtils.smoothstep(sportsEdge,-12,6);
  return THREE.MathUtils.lerp(developed,-1.5,Math.max(campusBlend,dormBlend,activityBlend,supportBlend,sportsBlend));
 }
-const terrainGeo=new THREE.PlaneGeometry(700,700,lowPowerDevice?190:280,lowPowerDevice?190:280);terrainGeo.rotateX(-Math.PI/2);
+const terrainGeo=new THREE.PlaneGeometry(700,700,lowPowerDevice?132:220,lowPowerDevice?132:220);terrainGeo.rotateX(-Math.PI/2);
 const pos=terrainGeo.attributes.position;
 for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,heightAt(x,z));}
 terrainGeo.computeVertexNormals();
@@ -66,7 +66,7 @@ const ground=new THREE.Mesh(terrainGeo,terrainMat);ground.receiveShadow=true;sce
 // Layered forest floor: thousands of instanced blades keep the scene lightweight.
 const bladeGeo=new THREE.ConeGeometry(.075,.62,3);bladeGeo.translate(0,.31,0);
 const grassMat=new THREE.MeshStandardMaterial({color:0x789343,roughness:1,side:THREE.DoubleSide});
-const grassCount=lowPowerDevice?5200:9500;const grass=new THREE.InstancedMesh(bladeGeo,grassMat,grassCount);grass.receiveShadow=true;
+const grassCount=lowPowerDevice?2600:7600;const grass=new THREE.InstancedMesh(bladeGeo,grassMat,grassCount);grass.receiveShadow=true;
 const dummy=new THREE.Object3D();let seed=7341;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
 for(let i=0;i<grassCount;i++){const x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88)||(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145)||(x>-168&&x<-42&&z>145&&z<258))continue;const s=.45+rand()*.9;dummy.position.set(x,heightAt(x,z)+.02,z);dummy.rotation.set((rand()-.5)*.12,rand()*Math.PI*2,(rand()-.5)*.12);dummy.scale.set(s,s,s);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}scene.add(grass);
 
@@ -77,19 +77,26 @@ const crownGeo=new THREE.SphereGeometry(1,7,6);
 const leafMats=[0x24442b,0x315735,0x3d6137,0x1b3828].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
 const trees=new THREE.Group();scene.add(trees);
 const treeObstacles=[];
-for(let i=0;i<(lowPowerDevice?90:145);i++){
+const treeCount=lowPowerDevice?58:125;
+const trunkInstances=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount);
+const crownInstances=leafMats.map(material=>new THREE.InstancedMesh(crownGeo,material,treeCount*4));
+let trunkIndex=0;const crownIndices=leafMats.map(()=>0);
+for(let i=0;i<treeCount;i++){
  let x=(rand()-.5)*175,z=(rand()-.5)*175;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88)||(x>-225&&x<-128&&z>43&&z<111)||(x>-300&&x<-170&&z>120&&z<275)||(x>-145&&x<-48&&z>90&&z<145)||(x>-168&&x<-42&&z>145&&z<258))continue;if(Math.hypot(x,z)<13){x+=x<0?-18:18;z+=z<0?-15:15;}
  const y=heightAt(x,z),h=5+rand()*8;
  treeObstacles.push({x,z,radius:1.05});
- const trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.set(x,y+h/2,z);trunk.scale.set(.65+rand()*.7,h/7,.65+rand()*.7);trunk.castShadow=true;trees.add(trunk);
- for(let j=0;j<4;j++){const crown=new THREE.Mesh(crownGeo,leafMats[Math.floor(rand()*leafMats.length)]);crown.position.set(x+(rand()-.5)*4,y+h*.72+(rand()-.5)*3,z+(rand()-.5)*4);const r=2.4+rand()*3.4;crown.scale.set(r*.95,r*.62,r);crown.castShadow=true;trees.add(crown);}
+ const trunkDummy=new THREE.Object3D();trunkDummy.position.set(x,y+h/2,z);trunkDummy.scale.set(.65+rand()*.7,h/7,.65+rand()*.7);trunkDummy.updateMatrix();trunkInstances.setMatrixAt(trunkIndex++,trunkDummy.matrix);
+ for(let j=0;j<4;j++){const materialIndex=Math.floor(rand()*leafMats.length),crownDummy=new THREE.Object3D();const r=2.4+rand()*3.4;crownDummy.position.set(x+(rand()-.5)*4,y+h*.72+(rand()-.5)*3,z+(rand()-.5)*4);crownDummy.scale.set(r*.95,r*.62,r);crownDummy.updateMatrix();const batch=crownInstances[materialIndex];batch.setMatrixAt(crownIndices[materialIndex]++,crownDummy.matrix);}
 }
+trunkInstances.count=trunkIndex;trunkInstances.castShadow=false;trees.add(trunkInstances);
+for(let i=0;i<crownInstances.length;i++){crownInstances[i].count=crownIndices[i];crownInstances[i].castShadow=false;trees.add(crownInstances[i]);}
 // Fern clusters around the forest floor.
 const fernGeo=new THREE.BufferGeometry();const fernVerts=[];
 for(let j=0;j<7;j++){const a=j/7*Math.PI*2;fernVerts.push(0,0,0,Math.cos(a)*1.15,.75+rand()*.5,Math.sin(a)*1.15);}
 fernGeo.setAttribute('position',new THREE.Float32BufferAttribute(fernVerts,3));fernGeo.setIndex([0,1,2,0,3,4,0,5,6,0,7,8,0,9,10,0,11,12,0,13,14]);fernGeo.computeVertexNormals();
 const fernMat=new THREE.MeshStandardMaterial({color:0x38633b,side:THREE.DoubleSide,roughness:1});
-for(let i=0;i<(lowPowerDevice?90:180);i++){const x=(rand()-.5)*170,z=(rand()-.5)*170;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88)||(x>-168&&x<-42&&z>145&&z<258))continue;const f=new THREE.Mesh(fernGeo,fernMat);f.position.set(x,heightAt(x,z),z);f.rotation.y=rand()*6.28;f.scale.setScalar(.6+rand()*.9);scene.add(f);}
+const fernCount=lowPowerDevice?55:130;const fernInstances=new THREE.InstancedMesh(fernGeo,fernMat,fernCount);let fernIndex=0;
+for(let i=0;i<fernCount;i++){const x=(rand()-.5)*170,z=(rand()-.5)*170;if((x>4&&x<76&&z>-76&&z<6)||(x>-106&&x<17&&z>-77&&z<7)||(x>-84&&x<-31&&z>47&&z<88)||(x>-168&&x<-42&&z>145&&z<258))continue;const f=new THREE.Object3D();f.position.set(x,heightAt(x,z),z);f.rotation.y=rand()*6.28;f.scale.setScalar(.6+rand()*.9);f.updateMatrix();fernInstances.setMatrixAt(fernIndex++,f.matrix);}fernInstances.count=fernIndex;fernInstances.castShadow=false;scene.add(fernInstances);
 
 
 // Structured town district: one street grid, four blocks, consistent lots and a central civic square.
@@ -524,8 +531,15 @@ const jumpButton=document.querySelector('#jump');
 function jump(){if(grounded){verticalVelocity=jumpSpeed;grounded=false;}}
 if(jumpButton)jumpButton.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
 const collisionObstacles=[...buildingObstacles,...militaryBase.obstacles,...cigsForest.obstacles,...cigsCampus.obstacles,...cigsExpansion.obstacles,...cigsDormitories.obstacles,...cigsActivityCourse.obstacles,...cigsSupportComplex.obstacles,...cigsDiningInterior.obstacles,...cigsCommunityCenter.obstacles,...cigsSportsLeisure.obstacles];
+// Spatial hash: collision checks inspect only nearby cells, never every tree/building each frame.
+const COLLISION_CELL=12,collisionGrid=new Map(),treeGrid=new Map();
+const cellKey=(x,z)=>`${Math.floor(x/COLLISION_CELL)},${Math.floor(z/COLLISION_CELL)}`;
+function addToGrid(grid,item,minX,maxX,minZ,maxZ){for(let gx=Math.floor(minX/COLLISION_CELL);gx<=Math.floor(maxX/COLLISION_CELL);gx++)for(let gz=Math.floor(minZ/COLLISION_CELL);gz<=Math.floor(maxZ/COLLISION_CELL);gz++){const key=`${gx},${gz}`;let bucket=grid.get(key);if(!bucket){bucket=[];grid.set(key,bucket);}bucket.push(item);}}
+for(const o of collisionObstacles)addToGrid(collisionGrid,o,o.x-o.halfW,o.x+o.halfW,o.z-o.halfD,o.z+o.halfD);
+for(const o of treeObstacles)addToGrid(treeGrid,o,o.x-o.radius,o.x+o.radius,o.z-o.radius,o.z+o.radius);
+function nearby(grid,x,z){const found=new Set();const gx=Math.floor(x/COLLISION_CELL),gz=Math.floor(z/COLLISION_CELL);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const bucket=grid.get(`${gx+dx},${gz+dz}`);if(bucket)for(const item of bucket)found.add(item);}return found;}
 const clock=new THREE.Clock();let quality=!lowPowerDevice,frames=0,stamp=performance.now();
-function applyQuality(){const ratio=quality?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,.9);renderer.setPixelRatio(ratio);renderer.setSize(root.clientWidth||innerWidth,root.clientHeight||innerHeight,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';renderer.shadowMap.enabled=quality;sun.castShadow=quality;document.querySelector('#quality').textContent='QUALIDADE: '+(quality?'ALTA':'ECONÔMICA');}
+function applyQuality(){const ratio=quality?Math.min(devicePixelRatio,lowPowerDevice?.88:1.25):Math.min(devicePixelRatio,lowPowerDevice?.62:.82);renderer.setPixelRatio(ratio);renderer.setSize(root.clientWidth||innerWidth,root.clientHeight||innerHeight,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';renderer.shadowMap.enabled=quality;sun.castShadow=quality;document.querySelector('#quality').textContent='QUALIDADE: '+(quality?'ALTA':'ECONÔMICA');}
 document.querySelector('#quality').addEventListener('click',()=>{quality=!quality;applyQuality();});
 applyQuality();
 
@@ -550,8 +564,8 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  horizontalVelocity.y=THREE.MathUtils.damp(horizontalVelocity.y,inputZ*maxSpeed,response,dt);
  let nextX=THREE.MathUtils.clamp(player.position.x+horizontalVelocity.x*dt,-340,340);
  let nextZ=THREE.MathUtils.clamp(player.position.z+horizontalVelocity.y*dt,-340,340);
- for(const obstacle of treeObstacles){const dx=nextX-obstacle.x,dz=nextZ-obstacle.z,min=playerRadius+obstacle.radius,d=Math.hypot(dx,dz);if(d<min&&d>.0001){nextX=obstacle.x+dx/d*min;nextZ=obstacle.z+dz/d*min;}}
- for(const obstacle of collisionObstacles){
+ for(const obstacle of nearby(treeGrid,nextX,nextZ)){const dx=nextX-obstacle.x,dz=nextZ-obstacle.z,min=playerRadius+obstacle.radius,d=Math.hypot(dx,dz);if(d<min&&d>.0001){nextX=obstacle.x+dx/d*min;nextZ=obstacle.z+dz/d*min;}}
+ for(const obstacle of nearby(collisionGrid,nextX,nextZ)){
   const nearestX=THREE.MathUtils.clamp(nextX,obstacle.x-obstacle.halfW,obstacle.x+obstacle.halfW);
   const nearestZ=THREE.MathUtils.clamp(nextZ,obstacle.z-obstacle.halfD,obstacle.z+obstacle.halfD);
   const dx=nextX-nearestX,dz=nextZ-nearestZ,d=Math.hypot(dx,dz);
@@ -584,10 +598,10 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  body.position.y=THREE.MathUtils.damp(body.position.y,grounded&&moving?Math.abs(Math.sin(walkCycle*2))*.035:0,12,dt);
  body.rotation.z=THREE.MathUtils.damp(body.rotation.z,moving?-side*.055:0,8,dt);
  cigsExpansion.drive(dt,keys,stickVector,player);
- cameraOffset.set(Math.sin(yaw)*6.0,3.15,Math.cos(yaw)*6.0);
+ cameraOffset.set(Math.sin(yaw)*5.0,2.85,Math.cos(yaw)*5.0);
  followTarget.set(player.position.x+cameraOffset.x,player.position.y+cameraOffset.y,player.position.z+cameraOffset.z);
  camera.position.lerp(followTarget,1-Math.exp(-dt*5.5));
- const target=new THREE.Vector3(player.position.x-Math.sin(yaw)*3.5,player.position.y+1.48,player.position.z-Math.cos(yaw)*3.5);
+ const target=new THREE.Vector3(player.position.x-Math.sin(yaw)*2.75,player.position.y+1.42,player.position.z-Math.cos(yaw)*2.75);
  camera.lookAt(target);camera.rotateX(pitch*.32);rankTag.quaternion.copy(camera.quaternion);
  renderer.render(scene,camera);frames++;if(performance.now()-stamp>1000){document.querySelector('#fps').textContent=frames+' FPS';frames=0;stamp=performance.now();}}
 function resizeGame(){const width=Math.max(1,root.clientWidth||document.documentElement.clientWidth||innerWidth);const height=Math.max(1,root.clientHeight||document.documentElement.clientHeight||innerHeight);camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';}
