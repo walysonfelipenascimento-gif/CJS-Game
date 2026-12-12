@@ -9,6 +9,7 @@ import { createCigsSupportComplex } from './cigs-support-complex.js';
 import { createCigsDiningInterior } from './cigs-dining-interior.js';
 import { createCigsCommunityCenter } from './cigs-community-center.js';
 import { createCigsSportsLeisure } from './cigs-sports-leisure.js';
+import { createRecruitmentCampus } from './recruitment-campus.js';
 
 const root=document.querySelector('#game');
 const rotateButton=document.querySelector('#rotate-button');
@@ -54,7 +55,9 @@ function heightAt(x,z){
  const supportBlend=THREE.MathUtils.smoothstep(supportEdge,-10,5);
  const sportsEdge=Math.min(x+168,-42-x,z-145,258-z);
  const sportsBlend=THREE.MathUtils.smoothstep(sportsEdge,-12,6);
- return THREE.MathUtils.lerp(developed,-1.5,Math.max(campusBlend,dormBlend,activityBlend,supportBlend,sportsBlend));
+ const recruitmentEdge=Math.min(x+236,-124-x,z+80,10-z);
+ const recruitmentBlend=THREE.MathUtils.smoothstep(recruitmentEdge,-12,7);
+ return THREE.MathUtils.lerp(developed,-1.5,Math.max(campusBlend,dormBlend,activityBlend,supportBlend,sportsBlend,recruitmentBlend));
 }
 const terrainGeo=new THREE.PlaneGeometry(700,700,lowPowerDevice?132:220,lowPowerDevice?132:220);terrainGeo.rotateX(-Math.PI/2);
 const pos=terrainGeo.attributes.position;
@@ -239,6 +242,7 @@ const cigsSupportComplex=createCigsSupportComplex(scene,heightAt);
 const cigsDiningInterior=createCigsDiningInterior(scene,heightAt);
 const cigsCommunityCenter=createCigsCommunityCenter(scene,heightAt);
 const cigsSportsLeisure=createCigsSportsLeisure(scene,heightAt);
+const cigsRecruitment=createRecruitmentCampus(scene,heightAt);
 const worldRaycaster=new THREE.Raycaster();
 const worldPointer=new THREE.Vector2();
 
@@ -506,7 +510,7 @@ function resetStick(){stickVector.x=0;stickVector.y=0;stickKnob.style.left='50%'
 function endPointer(e){if(e.pointerId===movePointer){movePointer=null;resetStick();}if(e.pointerId===cameraPointer)cameraPointer=null;}
 renderer.domElement.addEventListener('click',e=>{
  worldPointer.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
- const used=cigsCampus.interact(worldRaycaster,worldPointer,camera)||cigsDormitories.interact(worldRaycaster,worldPointer,camera)||cigsExpansion.interact(worldRaycaster,worldPointer,camera,player)||cigsSupportComplex.interact(worldRaycaster,worldPointer,camera)||cigsDiningInterior.interact(worldRaycaster,worldPointer,camera)||cigsCommunityCenter.interact(worldRaycaster,worldPointer,camera)||cigsSportsLeisure.interact(worldRaycaster,worldPointer,camera);
+ const used=cigsCampus.interact(worldRaycaster,worldPointer,camera)||cigsDormitories.interact(worldRaycaster,worldPointer,camera)||cigsExpansion.interact(worldRaycaster,worldPointer,camera,player)||cigsSupportComplex.interact(worldRaycaster,worldPointer,camera)||cigsDiningInterior.interact(worldRaycaster,worldPointer,camera)||cigsCommunityCenter.interact(worldRaycaster,worldPointer,camera)||cigsSportsLeisure.interact(worldRaycaster,worldPointer,camera)||cigsRecruitment.interact(worldRaycaster,worldPointer,camera);
  if(!used&&!isTouch&&welcome?.style.display==='none')renderer.domElement.requestPointerLock?.();
 });
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-.9,Math.min(.65,pitch));}});
@@ -530,7 +534,7 @@ function stopSprint(){touchSprinting=false;sprintButton?.classList.remove('activ
 const jumpButton=document.querySelector('#jump');
 function jump(){if(grounded){verticalVelocity=jumpSpeed;grounded=false;}}
 if(jumpButton)jumpButton.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
-const collisionObstacles=[...buildingObstacles,...militaryBase.obstacles,...cigsForest.obstacles,...cigsCampus.obstacles,...cigsExpansion.obstacles,...cigsDormitories.obstacles,...cigsActivityCourse.obstacles,...cigsSupportComplex.obstacles,...cigsDiningInterior.obstacles,...cigsCommunityCenter.obstacles,...cigsSportsLeisure.obstacles];
+const collisionObstacles=[...buildingObstacles,...militaryBase.obstacles,...cigsForest.obstacles,...cigsCampus.obstacles,...cigsExpansion.obstacles,...cigsDormitories.obstacles,...cigsActivityCourse.obstacles,...cigsSupportComplex.obstacles,...cigsDiningInterior.obstacles,...cigsCommunityCenter.obstacles,...cigsSportsLeisure.obstacles,...cigsRecruitment.obstacles];
 // Spatial hash: collision checks inspect only nearby cells, never every tree/building each frame.
 const COLLISION_CELL=12,collisionGrid=new Map(),treeGrid=new Map();
 const cellKey=(x,z)=>`${Math.floor(x/COLLISION_CELL)},${Math.floor(z/COLLISION_CELL)}`;
