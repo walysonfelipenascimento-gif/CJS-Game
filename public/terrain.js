@@ -548,6 +548,7 @@ const clock=new THREE.Clock();
 const qualityButton=document.querySelector('#quality');
 qualityButton?.addEventListener('click',()=>GES.cycleMode());
 
+let firstFrameRendered=false;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
  cigsCampus.update(dt);
  cigsExpansion.update(clock.elapsedTime);
@@ -595,7 +596,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  followTarget.set(player.position.x+cameraOffset.x,player.position.y+cameraOffset.y,player.position.z+cameraOffset.z);
  const target=new THREE.Vector3(player.position.x-Math.sin(yaw)*2.75,player.position.y+1.42,player.position.z-Math.cos(yaw)*2.75);
  GES.followCamera(dt,followTarget,target);camera.rotateX(pitch*.32);rankTag.quaternion.copy(camera.quaternion);
- renderer.render(scene,camera);const fps=GES.recordFrame();if(fps!==null){const fpsLabel=document.querySelector('#fps');if(fpsLabel)fpsLabel.textContent=fps+' FPS';}}
+ renderer.render(scene,camera);if(!firstFrameRendered){firstFrameRendered=true;if(loading){loading.classList.add('done');setTimeout(()=>loading.remove(),380);}}const fps=GES.recordFrame();if(fps!==null){const fpsLabel=document.querySelector('#fps');if(fpsLabel)fpsLabel.textContent=fps+' FPS';}}
 function resizeGame(){const width=Math.max(1,root.clientWidth||document.documentElement.clientWidth||innerWidth);const height=Math.max(1,root.clientHeight||document.documentElement.clientHeight||innerHeight);camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';GES.resize();}
 addEventListener('resize',resizeGame,{passive:true});
 addEventListener('orientationchange',()=>setTimeout(resizeGame,120),{passive:true});
@@ -604,5 +605,3 @@ window.visualViewport?.addEventListener?.('resize',resizeGame,{passive:true});
 
 if(welcome){const resume=welcome.querySelector('#resume');if(resume)resume.addEventListener('click',()=>{welcome.style.display='none';});}
 animate();
-setTimeout(()=>loading.classList.add('done'),900);
-setTimeout(()=>loading.remove(),1800);
