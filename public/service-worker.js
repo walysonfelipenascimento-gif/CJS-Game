@@ -1,4 +1,4 @@
-const CACHE='eb-game-shell-v4';
+const CACHE='eb-game-shell-v5';
 const CORE=['./','./index.html','./terreno.html','./terrain.css','./terrain.js','./game-experience-system.js','./manifest.webmanifest','./app-icon.svg'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));
